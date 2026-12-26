@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+git ls-files --stage | while read -r mode hash stage path
+do
+    case "$mode" in 100644|100755) ;; *) echo "Blocked non-regular file: $path" >&2; exit 1;; esac
+    case "$path" in
+        README.md|LICENSE|.gitattributes|.gitignore|.githooks/pre-commit|docs/development.md|tests/browser.py|tests/analysis.py) ;;
+        core/metrics.js|core/review.py|core/providers.py|core/analysis.py|core/workspaces.py|tests/workspaces.py|tests/providers.py) ;;
+        web/sidebars.js|web/style.css|web/index.html|web/import.html) ;;
+        docs/reader.png|CONTRIBUTING.md|.github/workflows/checks.yml) ;;
+        *) echo "Blocked file outside the public list: $path" >&2; exit 1;;
+    esac
+done

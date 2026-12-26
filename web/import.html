@@ -1,0 +1,1672 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare files · EarningsTrace</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{overflow:auto;height:auto;min-height:100dvh}
+main{width:min(1240px,94%);margin:40px auto}
+h1{font-size:28px}main>p{color:var(--muted);margin:6px 0 20px}
+input{width:100%;padding:12px;background:var(--surface);border:1px solid var(--rule);border-radius:6px}
+input:focus{outline:2px solid var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px;margin-top:18px}
+section{min-width:0;padding:20px;background:var(--surface);border-radius:5px;border:1px solid var(--rule)}
+section p{font:15px/1.5 Georgia;overflow-wrap:anywhere;margin:0}
+section p label{display:block}
+section p small{display:inline-flex;align-items:center;margin:0 10px 0 0}
+section p label:hover{color:var(--accent)}
+section small{display:block;margin:10px 0}
+input[type=file]{margin-top:8px}
+input[type=radio]{width:auto;accent-color:var(--accent);margin:0 6px 0 0}
+section>div>div{border-top:1px solid var(--rule);padding:12px 8px}
+section>div>div:has(input:checked){background:var(--wash)}
+summary,section label,button{cursor:pointer}
+summary,section small,#selection{color:var(--muted)}
+details div{overflow-wrap:anywhere;padding:6px 0}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.controls[hidden]{display:none}
+button{border:1px solid var(--edge);padding:6px 12px;border-radius:6px}
+button:disabled{opacity:.55;cursor:default}
+#download:enabled{background:var(--accent);color:var(--bg)}
+section>div{max-height:56vh;overflow:auto;scrollbar-gutter:stable}
+#preview{overflow-wrap:anywhere}
+#preview>div>div{border-top:1px solid var(--rule);padding:14px 0;color:var(--muted)}
+#preview .passage{display:block;margin-top:8px;color:var(--fg);font:17px/1.6 Georgia,serif}
+#preview mark{cursor:text;background:var(--mark);color:var(--fg);border-bottom:1px solid var(--accent)}
+#preview .context{color:var(--muted);font:15px/1.5 Georgia,serif;margin:12px 0}
+#preview.compact .context{display:none}
+#nearby[hidden]{display:none}
+#theme{border:0}
+#preview{scroll-margin-top:85px}
+#analysis p{margin:10px 0;overflow-wrap:anywhere}
+#analysis button{min-height:42px}
+#findings{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+#findings :is(button,.head){display:grid;grid-template-columns:2fr repeat(3,1fr);text-align:right;gap:10px;padding:12px;font-variant-numeric:tabular-nums}
+#findings .head{color:var(--muted);font-size:13px}
+#findings span:first-child{text-align:left}
+#findings button span:not(:last-child){color:var(--fg)}
+#findings button span{overflow-wrap:anywhere}
+@media(max-width:720px){
+  #findings :is(button,.head){grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:4px}
+  #findings button span:first-child{grid-column:1/-1;font-weight:600}
+  #findings .head span:first-child{display:none}
+}
+@media(max-width:600px){main{margin:16px auto}h1{font-size:23px}}
+section p small{font:13px "Segoe UI",sans-serif}
+#analysis{margin:16px 0}
+#analysis summary{color:var(--accent)}
+#analysis p{max-width:78ch}
+#analysis code{overflow-wrap:anywhere}
+#analysis input{width:auto}
+#analysis [hidden]{display:none}
+#analysis button{color:var(--accent)}
+#analysis label{display:block;margin:12px 0}
+#analysis .controls:empty{display:none}
+#mode, #analysis select{background:var(--surface);border:1px solid var(--edge);padding:8px 12px;border-radius:6px;color:var(--fg)}
+#mode{margin:0 0 16px 10px}
+#analysis select{display:block;margin-top:4px;width:100%;background:var(--bg)}
+#analysis .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+#progress{white-space:pre-line}
+#analysis #findings p{max-width:none;margin:4px 0}
+main{display:block;max-width:960px;margin:clamp(26px,8vh,100px) auto}
+main.ready{max-width:1440px;margin:22px auto}
+.eyebrow{font:600 12px/1.5 "Segoe UI",sans-serif;letter-spacing:.13em;color:var(--muted)}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
+#files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:26px 0}
+.drop{position:relative;display:flex;flex-direction:column;gap:16px;padding:22px;border:1px dashed var(--edge);border-radius:6px;background:var(--surface);cursor:pointer}
+.drop:is(:hover,:focus-within,.over){border-color:var(--accent);background:var(--wash)}
+.drop input{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
+.drop strong{display:flex;gap:10px;align-items:center;font-size:16px}
+.drop b{color:var(--accent);background:var(--wash);padding:5px 11px;border-radius:7px}
+.drop small,#hint,#privacy{color:var(--muted)}
+.drop small,.drop em,.drop span{text-align:center;overflow-wrap:anywhere}
+.drop span{font-size:17px;margin-top:22px}
+.drop em{font-style:normal;color:var(--accent);border:1px solid var(--edge);border-radius:7px;padding:8px 16px;align-self:center}
+.drop.loaded{border-style:solid;border-color:var(--line)}
+#startActions,.strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#startActions{border-top:1px solid var(--rule);padding-top:20px;justify-content:space-between}
+#reset[hidden]{display:none}
+.ready :is(#intro,#startActions,#privacy),main:not(.ready) :is(#workspace,#reader){display:none}
+.ready #files{margin:0 0 12px;gap:10px}
+.ready .drop{border:1px solid var(--rule);background:var(--bg);flex-direction:row;align-items:center;padding:9px 13px;gap:10px}
+.ready .drop :is(small,em){display:none}
+.ready .drop span{margin:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:14px}
+.ready .drop strong{font-size:13px;white-space:nowrap}
+.ready .drop:after{content:'Replace';margin-left:auto;color:var(--muted)}
+#reset{margin-left:auto}
+#workspace{display:grid;position:relative;grid-template-columns:minmax(0,1fr) var(--right,42%);gap:20px;align-items:start}
+#workspace>div:not(.grip){min-width:0;border-top:1px solid var(--rule);padding:20px}
+#workspace .grip{right:calc(100% + 4px)}
+#title:focus{outline:none}
+#workspace h2{font-size:23px;letter-spacing:-.03em;margin:6px 0 18px}
+#evidence{position:sticky;top:10px;background:var(--surface);border-left:1px solid var(--rule)}
+#preview summary:focus:not(:focus-visible){outline:none}
+#selection:empty{display:none}
+#workspace{font-size:15px}
+#connected:has(#findings button) details:not([open])~:is(#transfer,#estimate){display:none}
+#progress,#transfer{color:var(--text)}
+#analysis #findings p{margin:0 0 8px}
+#workspace #findings button{font-size:16px;color:var(--fg);background:var(--bg);border:0;border-radius:0;border-top:1px solid var(--rule)}
+#workspace #findings button:is(:hover,[aria-pressed=true]){background:var(--wash);border-color:var(--line)}
+#workspace #findings button span:last-child{color:var(--accent);font-weight:600}
+#workspace #findings .head{font-size:14px;color:var(--text)}
+@media(min-width:721px){#workspace #findings :is(button,.head){grid-template-columns:minmax(0,1.6fr) 1fr 1fr 1.25fr;gap:6px}}
+#reader{margin-top:24px}
+#reading{position:relative}
+#research,#reading .grip,section select{display:none}
+[data-view=transcript] #research{display:block;background:var(--surface);padding:16px;border:1px solid var(--rule);margin-top:16px;min-width:0}
+#qa{border-block:1px solid var(--rule);margin:12px 0;padding:12px 0}
+#research #qa summary{font-size:15px;color:var(--accent)}
+#qa textarea,#qa select{display:block;width:100%;margin:6px 0 12px;background:var(--bg);color:var(--fg);font:inherit;border:1px solid var(--edge);border-radius:5px;padding:8px}
+#qa input{width:auto}
+#qa button{background:var(--wash);color:var(--accent);margin:8px 0}
+#answers article{border-top:1px solid var(--rule);padding:12px 0;overflow-wrap:anywhere}
+#answers blockquote{font:16px/1.5 Georgia,serif;margin:6px 0;color:var(--text)}
+#research summary{font-size:17px;color:var(--fg);font-weight:600}
+#research small{display:block;margin:8px 0}
+#questions button{display:block;text-align:left;padding:12px 0;border:none;border-radius:0;border-top:1px solid var(--rule);width:100%;color:var(--text)}
+#questions button:is(:hover,[aria-pressed=true]){color:var(--accent);background:var(--wash)}
+[data-view=transcript] section select:not([hidden]){display:block;width:100%;margin:12px 0}
+#reader mark{cursor:pointer}
+[data-view=transcript] #reading{display:flex;flex-direction:column-reverse}
+@media(min-width:1100px){
+ [data-view=transcript] #reading{display:grid;grid-template-columns:minmax(0,1fr) var(--right,26%);gap:18px;align-items:start}
+ [data-view=transcript] #reading .grip{display:block;right:calc(100% + 3px)}
+ [data-view=transcript] #reader{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+}
+#reader .selected-line{margin-top:10px}
+#reader .selected-line[hidden]{display:none}
+#reader .broaden{margin-top:10px;color:var(--accent)}
+#reader .broaden[hidden]{display:none}
+#reader .missing{display:block;color:var(--fg);margin-bottom:6px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.ready #workspace{animation:arrive .22s ease-out}@keyframes arrive{from{opacity:0;transform:translateY(8px)}}}
+@media(max-width:950px){#workspace{grid-template-columns:1fr}#workspace .grip{display:none}#evidence{position:static}}
+@media(max-width:650px){#files{grid-template-columns:1fr;gap:12px;margin:16px 0}.drop{padding:14px;gap:8px}.drop span{margin:0}.ready .drop strong{font-size:0;gap:0}.ready .drop b{font-size:13px}#workspace>div:not(.grip){padding:12px}}
+header{justify-content:flex-start}
+nav[hidden],#pages[hidden],main[data-view] #workspace,main[data-view] .strip label,
+main[data-view]:not([data-view=transcript]) #reader{display:none}
+#pages{max-width:960px;margin:auto;padding:12px 0 24px}
+#pages h1{font-size:30px;margin:8px 0}
+#pages h1:focus{outline:none}
+main[data-view=transcript] #pages{max-width:none;padding-bottom:0}
+#reader p label{font-weight:400}
+@media(min-width:1100px){
+ [data-view=transcript] #reading:has(#research>details:not([open])){grid-template-columns:minmax(0,1fr) 135px}
+ [data-view=transcript] #reading:has(#research>details:not([open])) .grip{display:none}
+}
+#pages p{overflow-wrap:anywhere;font-size:16px;color:var(--text)}
+#pages button{width:100%;text-align:left;justify-content:space-between;padding:16px;background:var(--bg);border:0;border-radius:0;border-top:1px solid var(--rule);margin:0;font-size:16px}
+#pages button:after{content:'→';color:var(--accent)}
+#pages button:hover{background:var(--wash)}
+#pages button:disabled:after{content:none}
+#pages input{cursor:text}
+main[data-view=overview] #pages{max-width:none}
+#overviewGrid{display:grid;position:relative;grid-template-columns:var(--left,21%) minmax(0,1fr) var(--right,25%);margin-top:20px;border-block:1px solid var(--rule)}
+#overviewGrid>div:not(.grip){min-width:0;padding:20px;background:var(--surface);overflow-wrap:anywhere}
+#overviewGrid>div#changes{background:var(--bg);border-inline:1px solid var(--rule)}
+#overviewGrid h2{font-size:17px;margin:0 0 12px}
+#pages #overviewGrid button{background:transparent;padding:14px 4px;font-size:15px}
+#pages #overviewGrid button:hover{background:var(--wash)}
+#pages #overviewGrid small{display:block;margin-top:6px;font-size:13px}
+#pages #changes button strong{display:block;color:var(--accent)}
+#workspace button[data-change][aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
+@media(max-width:950px){
+ #overviewGrid{grid-template-columns:1fr 1fr}
+ #changes{grid-column:1/-1;grid-row:1}
+ #overviewGrid .grip{display:none}
+}
+@media(max-width:580px){#overviewGrid{grid-template-columns:1fr}}
+main:not(.ready) #saveCopy,#library[hidden]{display:none}
+#saveCopy{margin-left:auto;color:var(--accent)}
+#usageButton[hidden],#confirm label[hidden],#qaConfirm label[hidden]{display:none}
+#usageDialog{max-width:min(420px,90vw);background:var(--surface);color:var(--fg);border:1px solid var(--rule);padding:22px;border-radius:10px}
+#usageDialog p,#usageDialog label{display:block;margin:14px 0;overflow-wrap:anywhere}
+.ready #reset{margin-left:0}
+#saveDialog{max-width:min(450px,92vw);background:var(--surface);color:var(--fg);border:1px solid var(--rule);border-radius:10px;padding:24px}
+#saveDialog::backdrop{background:#0009}
+#callLabels fieldset{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;border:1px solid var(--rule);border-radius:8px;margin:10px 0;min-width:0}
+#callLabels legend{color:var(--accent)}
+#callLabels label{min-width:0;font-size:13px}
+#callLabels summary{cursor:pointer}
+#saveDialog input,#filterCopies{cursor:text;margin:8px 0}
+#saveDialog .controls{justify-content:flex-end}
+#commitCopy{background:var(--accent);color:var(--bg)}
+#saveStatus:not(:empty){padding:10px 0;color:var(--accent);overflow-wrap:anywhere}
+#library{margin:26px 0}
+#copies>div:not([hidden]){display:flex;gap:12px;align-items:center;border-top:1px solid var(--rule);padding:10px 0}
+#copies button:first-child{display:block;flex:1;text-align:left;overflow-wrap:anywhere;border:0}
+#copies small{display:block}
+#reuse:not([hidden]){display:flex;gap:12px;margin:10px 0}
+#reuse select{flex:1;min-width:0;width:100%}
+@media(max-width:650px){#reuse{flex-direction:column}}
+#destination{margin:10px 0}
+@media(max-width:820px){
+ header{height:auto;flex-wrap:wrap;padding:6px 12px;gap:2px}
+ header .brand{font-size:16px;gap:8px}
+ header nav{order:3;width:100%;height:36px;justify-content:space-between}
+}
+#quoteText{width:100%;background:var(--surface);color:var(--fg)}
+#reader [aria-current=true]{box-shadow:inset 3px 0 var(--accent)}
+#demoCalls{margin:14px 0}
+#demoCalls summary{color:var(--accent)}
+#demoCalls p{margin-top:10px;color:var(--muted)}
+#demoCalls a{display:inline;padding:0;color:var(--accent)}
+#demoPicker[hidden]{display:none}
+</style>
+<header>
+  <div class="brand"><svg width="27" height="27" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="24" height="24" rx="6" opacity=".3"/><path d="M7 7h12v8l-4 4H7zM15 19v-4h4"/></svg>EarningsTrace</div>
+  <nav hidden aria-label="Workspace">
+    <a href="#view-overview">Overview</a><a href="#view-analysis">Analysis</a><a href="#view-transcript">Transcript</a><a href="#view-compare">Compare</a>
+  </nav>
+<div class="end"><button id="theme" aria-label="Switch theme" title="Switch theme"></button></div></header>
+<main>
+<div id="intro"><div class="eyebrow">NEW COMPARISON</div>
+<h1>Compare two earnings calls.</h1>
+Add the earlier and later transcripts to compare passages and check the original wording. Unsaved work clears when you refresh.</div>
+<div id="files"></div>
+<div id="reuse" hidden></div>
+<div class="strip">
+<label>Mode<select id="mode"><option value="local">Local</option><option value="ai">AI Analysis</option></select></label>
+<span id="privacy">Local files stay on this device.</span><button id="usageButton" hidden>Usage</button><button id="saveCopy">Save workspace</button><button id="reset" hidden>New comparison</button></div>
+<dialog id="usageDialog" aria-labelledby="usageTitle">
+<h2 id="usageTitle">Reader usage</h2>
+<p id="usageSummary" role="status"></p>
+<p>Totals reset when the server restarts. Reviews, retries and failed attempts count toward the request limit. Check your provider for charges.</p>
+<label><input type="checkbox" id="quiet" autocomplete="off"> I accept provider charges. Skip repeat cost notices and checkboxes until I reload. I’ll still choose when to send.</label>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+<div id="startActions"><span id="hint" role="status">Add both transcripts to compare.</span></div>
+<details id="demoCalls">
+<summary>Try four real Microsoft calls · FY2025</summary>
+<div id="demoPicker" class="controls" hidden>
+<label>Earlier <select id="demoFirst"><option>Q1</option><option>Q2</option><option selected>Q3</option></select></label>
+<label>Later <select id="demoLast"><option>Q2</option><option>Q3</option><option selected>Q4</option></select></label>
+<button id="loadDemo">Compare calls</button>
+</div>
+<p id="demoHelp">Run <code>python core/analysis.py</code> and open <a href="http://127.0.0.1:8766/web/import.html">the local reader</a> to load two calls without an API key.</p>
+<p>Microsoft Investor Relations · <span id="demoSources"></span></p>
+</details>
+<div id="saveStatus" role="status"></div>
+<div id="library" hidden><h2>Saved workspaces</h2><input id="filterCopies" aria-label="Search saved workspaces" placeholder="Search company, ticker, period or name"><p id="noCopies" hidden>No matching workspaces</p><div id="copies"></div></div>
+<dialog id="saveDialog" aria-labelledby="saveTitle">
+<h2 id="saveTitle">Save workspace</h2>
+<p>This copy includes both transcripts, comparisons, research answers and selected lines.</p>
+<label id="destination" hidden>Save to <select id="saveWhere"><option value="device">This computer</option><option value="browser">This browser</option></select></label>
+<p id="storageNote">Anyone using this browser profile can open it. Clearing site data deletes it.</p>
+<label>Workspace name<input id="copyName" maxlength="140" autocomplete="off"></label>
+<details id="callLabels"><summary>Company and period labels</summary>
+<p>Check suggestions from filenames. Leave unknown fields blank.</p>
+</details>
+<div class="controls"><button id="cancelCopy">Cancel</button><button id="commitCopy">Save on this device</button></div>
+</dialog>
+<div id="pages" hidden></div>
+<div id="workspace">
+<div><div class="eyebrow">COMPARISON</div><h2 id="title" tabindex="-1">Compare transcripts</h2>
+<input type="search" aria-label="Find in both files" placeholder="Find a phrase in both calls">
+<small id="phraseHint"></small>
+<div id="analysis" hidden>
+<div id="setup"><p>For a paid comparison, set OPENAI_API_KEY in your terminal, run <code>python core/analysis.py</code> from the project folder and open <a href="http://127.0.0.1:8766/web/import.html">the local AI reader ↗</a>. Select your files there. No key is needed for local comparison.</p></div>
+<div id="connected" hidden>
+<details><summary id="settingsTitle">Model settings</summary>
+<div class="settings">
+<label>Analysis model<select id="model"><!--models--></select></label>
+<label>Independent review<select id="reviewer"><option value="">Off</option><!--models--></select></label>
+</div></details>
+<p id="transfer"></p>
+<button id="estimate" disabled>Estimate locally</button>
+<p id="progress" role="status">Choose two calls below.</p>
+<div id="confirm" hidden>
+<label><input type="checkbox" id="consent"> <span id="terms"></span></label>
+<button id="send" disabled>Send both calls</button>
+</div>
+<div id="findings" class="controls"></div>
+</div>
+</div>
+</div>
+<div id="evidence"><div class="eyebrow">EVIDENCE</div><h2 id="subject">Select a line in each call</h2>
+<span id="selection" role="status"></span>
+<details id="preview" hidden><summary>Transcript excerpts</summary><div></div></details>
+<div class="controls"><button id="nearby" hidden aria-expanded="true" aria-controls="preview">Hide context</button><button id="copyQuotes" disabled>Copy both quotes</button><button id="download" disabled>Export pair (.tsv)</button></div>
+<small id="copyStatus" role="status"></small>
+<textarea id="quoteText" aria-label="Quotes for manual copying" readonly hidden rows="6"></textarea>
+<details id="ai" hidden><summary>Review just the two excerpts in the terminal</summary>
+<p>Export the pair, then run <code>python core/review.py "path/to/earningstrace-comparison.tsv"</code> from the project folder. Preview both excerpts before approving a paid request to OpenAI with your own key. The browser sends nothing.</p></details>
+</div></div>
+<div id="reading"><div class="grid" id="reader"></div>
+<div id="research"><details><summary>Research</summary>
+<details id="qa" hidden><summary>Ask AI</summary>
+<label>Question (optional)<textarea maxlength="500" id="ask" rows="3" placeholder="What changed in demand?"></textarea></label>
+<small>Leave blank for up to three suggested questions with answers.</small>
+<label>Research model<select id="qaModel"><!--models--></select></label>
+<label id="retryOption"><input type="checkbox" id="qaRetry" checked> Retry withheld questions once with GPT-6.1 Terra</label>
+<button id="qaEstimate">Estimate cost</button>
+<div id="qaStatus" role="status"></div>
+<div id="qaConfirm" hidden><label><input type="checkbox" id="qaConsent"> I agree to pay for <span id="qaTerms">one paid request</span>.</label>
+<button id="qaSend" disabled>Run research</button></div>
+<div id="answers"></div></details>
+<small>Suggested questions · Select to highlight matching lines in both calls.</small><div id="questions"></div></details></div></div>
+</main>
+<script src="sidebars.js"></script>
+<script src="../core/metrics.js"></script>
+<script>
+function searchPattern(text){
+  const escaped=text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+  return new RegExp(escaped.replace(/\bcash\s*flow\b/gi,'\\bcash\\s*flow\\b'),'iu')
+}
+function detectSpeakers(lines){
+  const roles=/^(?:operator|moderator|analyst|investor relations|ceo|cfo|coo|chief (?:executive|financial|operating) officer)$/i
+  const name=/^\p{Lu}[\p{L}\p{M}.'’\-]*(?: +\p{Lu}[\p{L}\p{M}.'’\-]*){1,4}$/u
+  const known=new Set()
+  const standalone=new Set(), seenNames=new Set()
+  const roleLine=/^(?:(?:EVP|SVP|VP),? (?:and |of )?)?(?:CEO|CFO|COO|Investor Relations) at .+/i
+  const operatorLed=lines.some(line=>/^operator$/i.test(line.trim()))
+  if(operatorLed)for(const raw of lines){
+    const label=raw.trim()
+    if(!name.test(label)||label.endsWith('.')||/\b(?:income|revenue|cash|margin|costs?|results|profit|financial|guidance|outlook|summary|expenses|questions?|answers?|remarks|transcript|earnings|sales)\b/i.test(label))continue
+    if(seenNames.has(label))standalone.add(label)
+    seenNames.add(label)
+  }
+  if(lines.some(line=>/^operator\s*:/i.test(line.trim()))){
+    const seen=new Set()
+    for(const line of lines){
+      const cue=/^([^:]{1,80}):\s+\p{L}/u.exec(line.trim())
+      if(!cue||!name.test(cue[1])||/\b(revenue|margin|income|flow|expenses|cost|sales|guidance|results|outlook|earnings|profit|loss|growth|quarter|remarks|question|answer)\b/i.test(cue[1]))continue
+      if(seen.has(cue[1]))known.add(cue[1])
+      seen.add(cue[1])
+    }
+  }
+  // Prepared remarks often use a standalone cue followed by several paragraphs.
+  const executives=new Set()
+  for(const line of lines.slice(0,30)){
+    for(const match of line.matchAll(/\b([A-Z][a-z]+ [A-Z][a-z]+), (?:chairman|chief (?:financial|executive|operating|accounting) officer|CEO|CFO|COO)\b/g)){
+      executives.add(match[1].toUpperCase())
+    }
+  }
+  let speaker=null, inSpeech=false, prepared=false
+  return lines.map((line,index)=>{
+    let text=line.trim()
+    if(!text){
+      if(inSpeech&&!prepared)speaker=null
+      return null
+    }
+    if(prepared&&(roleLine.test(text)||/^\d\d:\d\d:\d\d$/.test(text)))return null
+    const nextLine=lines[index+1]?.trim()||lines[index+2]?.trim()||''
+    if(standalone.has(text)||name.test(text)&&roleLine.test(nextLine)){
+      speaker=text
+      prepared=true
+      inSpeech=false
+      return null
+    }
+    const heading=/^#{1,6}\s+/.test(text)
+    text=text.replace(/^#{1,6}\s+/,'')
+    if(heading)text=text.replace(/\s+#+$/,'')
+    text=text.replace(/^\*\*\s*([^*:]+):\s*\*\*/, '$1: ').trim()
+    text=text.replace(/^(\*\*|__)([^:]+?)(:?)\1(?=\s|:|$)/,'$2$3')
+    text=text.replace(/^(\*\*|__)([^:]+:.+)\1$/,'$2')
+    const cue=/^([^:]{1,100}):\s*(.*)$/.exec(text)
+    const label=(cue?cue[1]:text).trim()
+    const parts=label.split(/\s+(?:--?|[–—])\s+|,\s*/)
+    let next=null
+    const titled=cue&&name.test(parts[0])&&/^(?:(?:SVP|EVP) and )?(?:CEO|CFO|COO|president)$/i.test(parts[1])
+    if(titled||parts.length===2&&name.test(parts[0])&&roles.test(parts[1])){
+      next=parts[0]
+      known.add(next)
+    }else if(roles.test(label)||known.has(label))next=label
+    if(next||cue||heading||name.test(label)||/^(?:questions?[ -](?:and|&)[ -]answers?|q\s*&\s*a)(?: session)?$/i.test(label)){
+      prepared=Boolean(titled||cue&&!cue[2]&&executives.has(label))
+      if(prepared&&!titled)next=label
+      speaker=next
+      inSpeech=Boolean(next&&cue?.[2])
+      return inSpeech?speaker:null
+    }
+    inSpeech=Boolean(speaker)
+    return speaker
+  })
+}
+const query=document.querySelector('input[type=search]')
+const pair=new Map()
+const labels=['Earlier call','Later call']
+const reports=new Map()
+const main=document.querySelector('main')
+const grip=sidebar(document.querySelector('#evidence'),'fileEvidence','Evidence','right',300,w=>Math.min(620,w*.46))
+const nearby=document.querySelector('#nearby')
+nearby.onclick=()=>{
+  const preview=document.querySelector('#preview')
+  preview.open=true
+  const compact=preview.classList.toggle('compact')
+  nearby.textContent=compact?'Show context':'Hide context'
+  nearby.setAttribute('aria-expanded',String(!compact))
+}
+const analysis=document.querySelector('#analysis')
+const mode=document.querySelector('#mode'),model=document.querySelector('#model'),reviewer=document.querySelector('#reviewer')
+const connected=document.documentElement.dataset.analysis==='local'
+const destination=document.documentElement.dataset.provider||'OpenAI'
+const nativeOpenAI=document.documentElement.dataset.kind==='openai'
+const quiet=document.querySelector('#quiet')
+quiet.checked=false
+function aiHeaders(){
+  return {'Content-Type':'application/json','X-EarningsTrace-Session':document.documentElement.dataset.session}
+}
+const usageButton=document.querySelector('#usageButton')
+usageButton.hidden=!connected
+usageButton.onclick=async()=>{
+  const summary=document.querySelector('#usageSummary')
+  document.querySelector('#usageTitle').textContent=destination+' · Reader usage'
+  summary.textContent='Checking this session…'
+  document.querySelector('#usageDialog').showModal()
+  try{
+    const response=await fetch('/usage',{method:'POST',headers:aiHeaders(),body:'{}'})
+    const totals=await response.json()
+    if(!response.ok){summary.textContent=totals.error;return}
+    summary.textContent=totals.requests+(totals.limit===null?'':' of '+totals.limit)+' requests · '+
+      totals.tokens.toLocaleString()+' reported tokens'+(totals.unknown?' · Missing usage for '+totals.unknown+' requests':'')
+  }catch{summary.textContent='Usage unavailable. Check the reader.'}
+}
+function readyForSend(result,box,check,button,amount){
+  box.hidden=!result.configured
+  check.parentElement.hidden=quiet.checked
+  button.disabled=!quiet.checked||!result.configured
+  if(!result.configured)return 'Set '+result.variable+' or start the reader with --key prompt.'
+  if(quiet.checked)return ''
+  return result.estimate===null?'Price unavailable. Check your provider’s rates.':amount()
+}
+mode.value='local'
+const estimate=document.querySelector('#estimate'), send=document.querySelector('#send')
+const consent=document.querySelector('#consent'), confirmation=document.querySelector('#confirm')
+const progress=document.querySelector('#progress'), findings=document.querySelector('#findings')
+if(connected){
+  document.querySelector('#connected').hidden=false
+  document.querySelector('#setup').hidden=true
+  for(const select of [model,reviewer]){
+    try{
+      const saved=localStorage.getItem('callnote.'+select.id)
+      if([...select.options].some(o=>o.value===saved))select.value=saved
+    }catch{}
+  }
+}
+let busy=false,restoring=false
+const ask=document.querySelector('#ask'),qaModel=document.querySelector('#qaModel')
+const qaStatus=document.querySelector('#qaStatus'),answers=document.querySelector('#answers')
+const qaConsent=document.querySelector('#qaConsent'),qaSend=document.querySelector('#qaSend')
+const qaConfirm=document.querySelector('#qaConfirm'),qaEstimate=document.querySelector('#qaEstimate')
+document.querySelector('#qa').hidden=!connected
+function resetResearchConsent(){
+  qaConfirm.hidden=true
+  qaConsent.checked=false
+  qaSend.disabled=true
+  qaStatus.textContent=''
+}
+const qaRetry=document.querySelector('#qaRetry')
+function retryEnabled(){return nativeOpenAI&&qaModel.value==='gpt-6-luna'&&qaRetry.checked}
+ask.oninput=qaRetry.onchange=resetResearchConsent
+qaModel.onchange=()=>{
+  resetResearchConsent()
+  document.querySelector('#retryOption').hidden=!nativeOpenAI||qaModel.value!=='gpt-6-luna'
+}
+qaModel.onchange()
+qaConsent.onchange=()=>{qaSend.disabled=!qaConsent.checked}
+function setBusy(value){
+  document.querySelector('#reuse').inert=value
+  busy=value
+  demoCalls.inert=value
+  library.inert=value
+  for(const field of [...uploads,saveCopy,mode,model,reviewer,document.querySelector('#reset'),ask,qaModel,qaRetry,qaEstimate,qaConsent])field.disabled=value
+  estimate.disabled=value||reports.size!==2
+  qaSend.disabled=value||qaConfirm.hidden||!(quiet.checked||qaConsent.checked)
+  send.disabled=value||confirmation.hidden||!(quiet.checked||consent.checked)
+}
+let comparison=null
+const researchLog=[]
+function showAnswer(item,modelName){
+  researchLog.push({item,modelName})
+  const article=document.createElement('article')
+  function append(tag,text){
+    const el=document.createElement(tag)
+    el.textContent=text
+    article.append(el)
+    return el
+  }
+  append('small',modelName+' · AI answer · Check the interpretation')
+  append('strong',item.question)
+  function source(label,ref,title){
+    append('button',title+' · Line '+(ref.index+1)+' ↗').onclick=()=>{
+      const search=pages.querySelector('input[type=search]')
+      search.value=''
+      search.oninput()
+      reports.get(label).reveal(ref.index,ref.quote)
+    }
+  }
+  labels.forEach((label,i)=>{
+    for(const ref of (i?item.later:item.earlier)){
+      if(ref.context){
+        source(label,ref.context,label+' · '+ref.context.label+' introduction')
+        append('small','Call period only. The excerpt does not specify the metric’s quarter.')
+      }else{
+        append('small',label)
+        if(ref.claim)append('p',ref.claim)
+        else append('small','Source excerpt only. The added date was omitted.')
+      }
+      source(label,ref,label)
+      append('blockquote',ref.quote)
+    }
+  })
+  answers.prepend(article)
+}
+async function runResearch(paid){
+  if(!connected||busy||reports.size!==2||(paid&&(qaConfirm.hidden||(!quiet.checked&&!qaConsent.checked))))return
+  const question=ask.value.trim(),chosen=qaModel.value,retry=retryEnabled()
+  const calls=labels.map(label=>reports.get(label).lines)
+  resetResearchConsent()
+  setBusy(true)
+  qaStatus.textContent=paid?'Checking both transcripts…':'Estimating locally…'
+  try{
+    const headers=aiHeaders()
+    if(paid)headers['X-EarningsTrace-Consent']=chosen+'|research'+(retry?'|gpt-6.1-terra':'')
+    const response=await fetch(paid?'/analyze':'/estimate',{method:'POST',headers,
+      body:JSON.stringify({model:chosen,reviewer:'',question,calls,retry})})
+    const result=await response.json()
+    if(!response.ok){qaStatus.textContent=result.error;return}
+    if(!paid){
+      document.querySelector('#qaTerms').textContent=retry?
+        'one paid Luna request and, if needed, one paid Terra retry with both calls':'one paid request'
+      qaStatus.textContent=destination+' receives both full calls and the question'+(retry?' up to twice. ':'. ')+
+        readyForSend(result,qaConfirm,qaConsent,qaSend,()=>(retry?'Estimated $'+result.analysis.toFixed(4)+' Luna only · $'+result.estimate.toFixed(4)+' with Terra':
+        'Estimated $'+result.estimate.toFixed(4))+' USD. Actual cost varies.')
+      return
+    }
+    for(const item of result.items.slice().reverse())showAnswer(item,item.recovered?'GPT-6.1 Terra retry':qaModel.selectedOptions[0].text)
+    qaStatus.textContent=(result.items.length?'Quotes matched both calls. Interpretations are unverified.':'No answer with matching citations in both calls.')+
+      (result.retryFailed?' Terra retry failed. Check usage before retrying.':
+       result.recovered!==undefined?' Terra recovered '+result.recovered+'.':'')+
+      (result.withheld?' Withheld '+result.withheld+' after source checks.':'')+
+      (result.missing_figures?' Some figures or periods could not be matched to the quoted wording.':'')
+  }catch{
+    qaStatus.textContent=paid?'Check API usage before retrying.':'Check the local server.'
+  }finally{setBusy(false)}
+}
+qaEstimate.onclick=()=>runResearch(false)
+qaSend.onclick=()=>runResearch(true)
+let savedComparison=null,savedAnswer=null
+function unsavedResults(files){
+  return comparison!==null&&comparison!==savedComparison||
+    files&&researchLog.length>0&&researchLog.at(-1)!==savedAnswer
+}
+function discardResults(files=false){
+  return !unsavedResults(files)||confirm('This clears the current AI results. Continue?')
+}
+let settings=[mode.value,model.value,reviewer.value]
+function settingsChanged(){
+  if(!discardResults()){
+    ;[mode.value,model.value,reviewer.value]=settings
+    return
+  }
+  settings=[mode.value,model.value,reviewer.value]
+  analysis.hidden=mode.value==='local'
+  document.querySelector('#privacy').textContent=analysis.hidden?'Local files stay on this device.':'Send both calls to '+destination+' only when you choose.'
+  showChanges()
+  if(!connected||analysis.hidden)return
+  for(const select of [model,reviewer]){
+    if(!restoring)try{localStorage.setItem('callnote.'+select.id,select.value)}catch{}
+  }
+  const first=model.selectedOptions[0].text, second=reviewer.selectedOptions[0].text
+  document.querySelector('#settingsTitle').textContent='Model settings · '+first+' · Review: '+second
+  document.querySelector('#transfer').textContent='When you send, '+destination+' receives both full transcripts '+
+    (reviewer.value?'twice. The reviewer also receives the proposed comparisons.':'once.')+
+    ' Filenames stay local.'+(nativeOpenAI?' Response storage is disabled.':' Provider retention policies apply.')
+  document.querySelector('#terms').textContent='I agree to send both calls and pay for '+
+    (reviewer.value?'two requests ('+first+' and '+second+').':'one request ('+first+').')
+  if(reports.size===2&&!restoring)return requestAnalysis(false)
+}
+mode.onchange=model.onchange=reviewer.onchange=settingsChanged
+function resetConsent(){
+  consent.checked=false
+  send.disabled=true
+  confirmation.hidden=true
+}
+consent.onchange=()=>{send.disabled=!consent.checked}
+function updateNotices(){
+  estimate.textContent=quiet.checked||!nativeOpenAI?'Check request':'Estimate locally'
+  qaEstimate.textContent=quiet.checked||!nativeOpenAI?'Check request':'Estimate cost'
+  resetConsent()
+  resetResearchConsent()
+}
+quiet.onchange=updateNotices
+if(connected)updateNotices()
+async function requestAnalysis(paid){
+  if(!connected||analysis.hidden||busy||reports.size!==2||(paid&&(!(quiet.checked||consent.checked)||confirmation.hidden)))return
+  const calls=labels.map(label=>reports.get(label))
+  const current=()=>calls.every((call,i)=>reports.get(labels[i])===call)
+  const original=labels.map(label=>pair.get(label))
+  setBusy(true)
+  resetConsent()
+  clearFindings()
+  progress.textContent=paid?(reviewer.value?'Running analysis and independent review…':'Analyzing both calls…'):'Estimating on this computer…'
+  try{
+    const headers=aiHeaders()
+    if(paid)headers['X-EarningsTrace-Consent']=model.value+'|'+reviewer.value
+    const response=await fetch(paid?'/analyze':'/estimate',{
+      method:'POST',headers,body:JSON.stringify({calls:calls.map(call=>call.lines),model:model.value,reviewer:reviewer.value})
+    })
+    const result=await response.json()
+    if(!current())return
+    if(!response.ok){progress.textContent=result.error||'Check the local server.';return}
+    if(!paid){
+      const names=calls.map(c=>c.file).join(' → ')
+      progress.textContent=names+'\n'+readyForSend(result,confirmation,consent,send,()=>'Estimated $'+result.estimate.toFixed(4)+' USD'+
+        (reviewer.value?' ($'+result.analysis.toFixed(4)+' analysis + $'+result.review.toFixed(4)+' review)':'')+
+        '. Actual token charges vary.')
+      return
+    }
+    renderComparison(result,calls)
+    if(['overview','analysis'].includes(main.dataset.view))showPage()
+    const first=findings.querySelector('button')
+    if(first){
+      document.querySelector('#connected details').open=false
+      if(!query.value&&!main.dataset.view&&original.every((entry,i)=>
+        entry===pair.get(labels[i])&&entry?.source!=='manual'))first.onclick()
+    }
+  }catch{
+    if(current())progress.textContent='Check the local server.'+(paid?' Check API usage before retrying.':'')
+  }finally{
+    setBusy(false)
+  }
+}
+function renderComparison(result,calls){
+  // Saved comparisons may predate the scope checks.
+  const scopes=calls.map(call=>companyScope(call.lines))
+  for(const pass of [result,result.reviewed].filter(Boolean)){
+    const kept=pass.rows.filter(row=>row.amounts.length===2&&row.amounts.every(({index,literal},i)=>{
+      const scope=scopes[i]
+      return Number.isInteger(index)&&literal&&calls[i].lines[index]?.includes(literal)&&
+        !scope.excluded.has(index)&&!(row.metric==='revenue'&&scope.conflictingRevenue)
+    }))
+    if(kept.length!==pass.rows.length){
+      pass.withheld=(pass.withheld||0)+pass.rows.length-kept.length
+      pass.rows=kept
+      result.explanation=''
+    }
+  }
+  comparison=result
+  progress.textContent=(result.rows.length?result.rows.length+' AI comparisons. Select a metric to check the original lines.':
+    'AI found no verified pairs. Search both calls below.')+
+    (result.withheld?' '+result.withheld+' withheld because the source checks failed.':'')
+  const note=text=>{
+    const p=document.createElement('p')
+    p.textContent=text
+    findings.append(p)
+  }
+  const display=(rows,prefix='')=>{
+    for(const {metric,amounts,approximate,basis,trailing} of rows){
+      const [change]=metricChanges(...amounts.map(m=>new Map([[metric,m]])))
+      if(basis)change.cells[0]=basis+' '+change.cells[0]
+      if(trailing)change.cells[0]+=' (trailing 12 months)'
+      addChange(findings,calls,change,prefix+(approximate?'≈ ':''),amounts)
+    }
+  }
+  if(result.reviewed){
+    const checked=result.reviewed
+    const same=row=>JSON.stringify(row)
+    const removed=result.rows.filter(row=>!checked.rows.some(r=>same(r)===same(row)))
+    const added=checked.rows.filter(row=>!result.rows.some(r=>same(r)===same(row)))
+    progress.textContent='Review complete · '+checked.rows.length+' comparisons · '+
+      (checked.withheld+result.withheld)+' withheld by source checks.'
+    note(result.explanation||(removed.length||added.length?'The two passes differ. Inspect both sources.':'Both passes agree.'))
+    display(checked.rows.filter(r=>!added.includes(r)))
+    display(added,'Reviewer · ')
+    if(removed.length){
+      note('Initial results absent from the verified review')
+      display(removed,'Initial · ')
+    }
+  }else{
+    if(result.reviewFailed)note('Review failed. Showing initial results only. Check API usage before retrying.')
+    display(result.rows)
+  }
+}
+estimate.onclick=()=>discardResults()&&requestAnalysis(false)
+send.onclick=()=>requestAnalysis(true)
+function clearFindings(){
+  comparison=null
+  findings.replaceChildren()
+  if([...pair.values()].some(line=>line.source==='findings')){
+    pair.clear()
+    for(const radio of document.querySelectorAll('#reader input:checked'))radio.checked=false
+    updateSelection()
+  }
+}
+function addChange(box,calls,{indices,text,cells},prefix='',amounts=[]){
+  const button=document.createElement('button')
+  button.dataset.change=text
+  button.dataset.lines=indices.map(i=>i+1).join(',')
+  {
+    const spans=values=>values.map(value=>{
+      const span=document.createElement('span')
+      span.textContent=value
+      return span
+    })
+    if(!box.querySelector('.head')){
+      const head=document.createElement('div')
+      head.className='head'
+      head.append(...spans(['Metric','Earlier','Later','Change']))
+      box.append(head)
+    }
+    button.setAttribute('aria-label',prefix+cells[0]+', earlier '+cells[1]+', later '+cells[2]+', change '+cells[3]+'. Show sources')
+    button.replaceChildren(...spans([prefix+cells[0],...cells.slice(1)]))
+  }
+  button.onclick=event=>{
+    query.value=''
+    query.dispatchEvent(new Event('input'))
+    calls.forEach((call,i)=>call.select(indices[i],box.id))
+    const preview=document.querySelector('#preview')
+    preview.open=true
+    button.setAttribute('aria-pressed','true')
+    document.querySelector('#subject').textContent=cells[0]
+    if(event){
+      preview.querySelector('summary').focus({preventScroll:true})
+      if(innerWidth<=950)preview.querySelector('.passage').scrollIntoView({block:'center'})
+    }
+    amounts.forEach(({literal},i)=>{
+      const excerpt=preview.querySelectorAll('.passage')[i]
+      const content=excerpt.textContent
+      const at=content.indexOf(literal)
+      if(at<0||content.lastIndexOf(literal)!==at)return
+      const mark=document.createElement('mark')
+      mark.textContent=literal
+      excerpt.replaceChildren(content.slice(0,at),mark,content.slice(at+literal.length))
+    })
+  }
+  box.append(button)
+}
+function showChanges(){
+  resetConsent()
+  clearFindings()
+  estimate.disabled=busy||reports.size!==2
+  progress.textContent=reports.size===2?'Ready for a local estimate.':'Choose two calls below.'
+}
+const download=document.querySelector('#download')
+const copyQuotes=document.querySelector('#copyQuotes')
+const copyStatus=document.querySelector('#copyStatus')
+const quoteText=document.querySelector('#quoteText')
+const narrowEvidence=matchMedia('(max-width:950px)')
+function placeExcerpt(){
+  const preview=document.querySelector('#preview')
+  if(narrowEvidence.matches)quoteText.after(preview)
+  else document.querySelector('#selection').after(preview)
+}
+narrowEvidence.onchange=placeExcerpt
+placeExcerpt()
+function clearCopy(){
+  copyStatus.textContent=''
+  quoteText.hidden=true
+  quoteText.value=''
+}
+copyQuotes.onclick=async()=>{
+  const selection=labels.map(label=>pair.get(label))
+  const quotes=selection.map(({line,number,file,speaker},i)=>{
+    const tags=reports.get(labels[i]).tags||[]
+    const citation=[labels[i],...tags,file,'Line '+number,speaker?'Speaker (inferred) · '+speaker:'Speaker unknown']
+    return '“'+line+'”\n— '+citation.filter(Boolean).join(' · ')
+  }).join('\n\n')
+  clearCopy()
+  try{
+    await navigator.clipboard.writeText(quotes)
+    if(labels.every((label,i)=>pair.get(label)===selection[i]))copyStatus.textContent='Both quotes copied.'
+  }catch{
+    if(labels.some((label,i)=>pair.get(label)!==selection[i]))return
+    quoteText.value=quotes
+    quoteText.hidden=false
+    quoteText.select()
+    copyStatus.textContent='Clipboard unavailable. Copy the selected text manually.'
+  }
+}
+function pairHint(){
+  if(pair.size===2)return 'Both lines selected. Open Compare to review or export them.'
+  return document.querySelector('#selection').textContent||'Select a line in each call, then open Compare to see the excerpts together.'
+}
+function updateSelection(){
+  clearCopy()
+  copyQuotes.disabled=pair.size!==2
+  document.querySelector('#subject').textContent=pair.size?'Selected lines':'Select a line in each call'
+  document.querySelectorAll('[data-change][aria-pressed]').forEach(b=>b.removeAttribute('aria-pressed'))
+  download.disabled=pair.size!==2
+  document.querySelector('#ai').hidden=download.disabled
+  const preview=document.querySelector('#preview')
+  preview.hidden=!pair.size
+  preview.querySelector('div').replaceChildren(...labels.filter(label=>pair.has(label)).map(label=>{
+    const {file,number,line}=pair.get(label)
+    const excerpt=document.createElement('div')
+    const passage=document.createElement('span')
+    passage.className='passage'
+    passage.textContent=line
+    excerpt.append(label+' · '+file+' · Line '+number)
+    const lines=reports.get(label).lines
+    for(let j=number-3;j<=number+1;j++){
+      if(j===number-1){excerpt.append(passage);continue}
+      if(!lines[j]?.trim())continue
+      const context=document.createElement('p')
+      context.className='context'
+      context.textContent=lines[j]
+      excerpt.append(context)
+    }
+    return excerpt
+  }))
+  nearby.hidden=!preview.querySelector('.context')
+  const prompt=pair.size===1?'Select a line from the '+labels.find(label=>!pair.has(label)).toLowerCase()+' to complete the pair.':''
+  document.querySelector('#selection').textContent=prompt
+  const instruction=document.querySelector('#pairHint')
+  if(instruction)instruction.textContent=pairHint()
+  for(const report of reports.values())report.refreshSelectedLine()
+}
+updateSelection()
+download.onclick=()=>{
+  const rows=[['Call','File','Line','Excerpt']]
+  for(const label of labels){
+    const {file,number,line}=pair.get(label)
+    rows.push([label,file,number,line])
+  }
+  const cell=value=>String(value).replace(/[\t\r\n]/g,' ').replace(/^(?=\s*[=+@"-])/,"'")
+  const tsv=rows.map(row=>row.map(cell).join('\t')).join('\r\n')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob(['\uFEFF',tsv],{type:'text/tab-separated-values;charset=utf-8'}))
+  link.download='earningstrace-comparison.tsv'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+const research=document.querySelector('#research')
+const researchGrip=sidebar(research,'fileResearch','Research','right',230,w=>Math.min(410,w*.32))
+const questions=[
+  ['revenue','How did revenue change?'],
+  ['margin','What changed in margins?'],
+  ['cash flow','How did cash flow compare?'],
+  ['guidance','What guidance did management give?'],
+  ['outlook','How did the outlook change?'],
+  ['demand','What did management say about demand?'],
+  ['capital expenditure','How did capital spending change?'],
+  ['risk','Which risks came up?']
+]
+query.addEventListener('input',()=>{
+  const phrase=query.value.trim()
+  const preset=questions.find(([term])=>term===phrase.toLowerCase())
+  document.querySelector('#phraseHint').textContent=phrase?
+    (preset?preset[1]+' · ':'')+'Search for “'+phrase+'”':''
+})
+function matchedTopics(){
+  return questions.map(([phrase,question])=>{
+    const matcher=searchPattern(phrase)
+    const counts=labels.map(label=>reports.get(label).lines.filter(line=>matcher.test(line)).length)
+    return {phrase,question,counts}
+  }).filter(topic=>topic.counts.some(Boolean))
+}
+const nav=document.querySelector('nav')
+const pages=document.querySelector('#pages')
+function showPage(){
+  const ready=reports.size===2
+  nav.hidden=!ready
+  const current=[...nav.children].find(a=>a.hash===location.hash)||nav.lastElementChild
+  for(const link of nav.children){
+    link.classList.toggle('current',link===current)
+    if(link===current)link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  const view=current.hash.slice(6)
+  document.title=(ready?current.textContent:'Compare files')+' · EarningsTrace'
+  if(view!=='transcript')for(const report of reports.values())report.resetSpeaker()
+  pages.replaceChildren()
+  pages.hidden=!ready||view==='compare'
+  delete main.dataset.view
+  if(pages.hidden){
+    if(ready)grip.updateWidth()
+    return
+  }
+  main.dataset.view=view
+  function add(tag,text,parent=pages){
+    const el=document.createElement(tag)
+    el.textContent=text
+    parent.append(el)
+    return el
+  }
+  add('div',current.textContent.toUpperCase()).className='eyebrow'
+  if(view==='transcript'){
+    add('h1','Read both calls')
+    const hint=add('p',pairHint())
+    hint.id='pairHint'
+    hint.setAttribute('role','status')
+    const search=add('input','')
+    search.type='search'
+    search.placeholder='Find a phrase in both calls'
+    search.setAttribute('aria-label',search.placeholder)
+    search.value=query.value
+    const list=document.querySelector('#questions')
+    list.replaceChildren()
+    research.querySelector('details').open=innerWidth>=1100
+    researchGrip.updateWidth()
+    for(const {phrase,question,counts} of matchedTopics()){
+      const button=add('button',question,list)
+      add('small',phrase+' · Earlier '+counts[0]+' · Later '+counts[1],button)
+      button.dataset.phrase=phrase
+      button.onclick=()=>{
+        for(const report of reports.values())report.resetSpeaker()
+        search.value=phrase
+        search.oninput()
+        if(innerWidth<1100)research.querySelector('details').open=false
+        search.focus()
+      }
+    }
+    if(!list.children.length)add('p','No suggested topics matched. Search for a phrase from the call.',list)
+    function syncQuestions(){
+      for(const button of list.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.phrase===search.value.trim().toLowerCase()))
+    }
+    syncQuestions()
+    search.oninput=()=>{
+      syncQuestions()
+      query.value=search.value
+      query.dispatchEvent(new Event('input'))
+    }
+    return
+  }
+  const rows=findings.querySelectorAll('button')
+  function selectedEvidence(parent){
+    if(!pair.size)add('p','Search both calls and select one line from each to compare the original wording.',parent)
+    for(const label of labels){
+      const item=pair.get(label)
+      if(!item)continue
+      add('small',label+' · Line '+item.number,parent)
+      add('p',item.line,parent)
+    }
+    add('button',pair.size?'Review selection':'Choose excerpts',parent).onclick=()=>{location.hash='view-compare'}
+  }
+  function inspect(row){
+    history.pushState(null,'','#view-compare')
+    showPage()
+    row.click()
+  }
+  if(view==='overview'){
+    add('h1','Your calls')
+    const grid=add('div','')
+    grid.id='overviewGrid'
+    const files=add('div','',grid)
+    const changes=add('div','',grid)
+    changes.id='changes'
+    const topics=add('div','',grid)
+    topics.id='topics'
+    add('h2','Calls in scope',files)
+    for(const label of labels){
+      const {lines,file}=reports.get(label)
+      add('small',label,files)
+      add('strong',file,files)
+      add('p',lines.length.toLocaleString()+' lines',files)
+    }
+    add('h2',rows.length?'What changed?':'Selected evidence',changes)
+    if(!rows.length)selectedEvidence(changes)
+    for(const row of rows){
+      const [name,a,b,delta]=[...row.children].map(cell=>cell.textContent)
+      const button=add('button','',changes)
+      const summary=add('span','',button)
+      add('strong',name+'  '+delta,summary)
+      add('small',a+' → '+b+' · AI · View evidence',summary)
+      button.onclick=()=>inspect(row)
+    }
+    add('button','Read both calls',files).onclick=()=>{
+      query.value=''
+      query.dispatchEvent(new Event('input'))
+      location.hash='view-transcript'
+    }
+    add('h2','Topics and evidence',topics)
+    add('small','Matching lines by call',topics)
+    for(const {phrase,counts} of matchedTopics()){
+      const button=add('button','',topics)
+      const title=add('span',phrase[0].toUpperCase()+phrase.slice(1),button)
+      add('small','Earlier '+counts[0]+' · Later '+counts[1],title)
+      button.onclick=()=>{
+        query.value=phrase
+        query.dispatchEvent(new Event('input'))
+        location.hash='view-transcript'
+      }
+    }
+    if(!topics.querySelector('button'))add('p','No preset topics matched. Try a phrase in Transcript.',topics)
+    sidebar(files,'scopeFiles','Calls in scope','left',185,w=>Math.floor(w*.26))
+    sidebar(topics,'scopeTopics','Topics','right',210,w=>Math.floor(w*.29))
+    return
+  }
+  add('h1',rows.length?'What changed?':'Selected evidence')
+  if(!rows.length)selectedEvidence(pages)
+  if(rows.length)add('p','Earlier → later. Check the original wording for differences in scope, period and accounting basis.')
+  for(const note of findings.querySelectorAll('p'))add('p',note.textContent)
+  for(const row of rows){
+    const label=row.firstElementChild.textContent
+    add('button','AI · '+label+row.dataset.change.slice(row.dataset.change.indexOf(' · '))).onclick=()=>inspect(row)
+    row.dataset.lines.split(',').forEach((number,i)=>{
+      add('small',labels[i]+' · Line '+number)
+      add('p',reports.get(labels[i]).lines[number-1])
+    })
+  }
+}
+window.addEventListener('beforeunload',event=>{
+  if(busy||unsavedResults(true)){
+    event.preventDefault()
+    event.returnValue=true
+  }
+})
+window.addEventListener('hashchange',()=>{
+  showPage()
+  const heading=reports.size<2?document.querySelector('#intro h1'):
+    pages.hidden?document.querySelector('#title'):pages.querySelector('h1')
+  heading.tabIndex=-1
+  heading.focus({preventScroll:true})
+  window.scrollTo(0,0)
+})
+const demoCalls=document.querySelector('#demoCalls')
+const demoFirst=document.querySelector('#demoFirst'),demoLast=document.querySelector('#demoLast')
+for(let q=1;q<=4;q++){
+  const link=document.createElement('a')
+  link.textContent='Q'+q
+  link.href='https://www.microsoft.com/en-us/investor/events/fy-2025/earnings-fy-2025-q'+q
+  link.target='_blank'
+  link.rel='noreferrer'
+  document.querySelector('#demoSources').append(link,' ')
+}
+if(connected){
+  document.querySelector('#demoPicker').hidden=false
+  document.querySelector('#demoHelp').textContent=document.documentElement.dataset.archive?'Loads two calls from your local archive. No AI request.':'Loads two calls from Microsoft Investor Relations. No AI request.'
+}
+demoFirst.onchange=()=>{
+  if(demoLast.selectedIndex<demoFirst.selectedIndex)demoLast.selectedIndex=demoFirst.selectedIndex
+}
+demoLast.onchange=()=>{
+  if(demoFirst.selectedIndex>demoLast.selectedIndex)demoFirst.selectedIndex=demoLast.selectedIndex
+}
+document.querySelector('#loadDemo').onclick=async()=>{
+  if(busy||uploads.some(input=>input.files.length))return
+  const quarters=[demoFirst.selectedIndex+1,demoLast.selectedIndex+2]
+  setBusy(true)
+  restoring=true
+  saveStatus.textContent='Loading Microsoft calls…'
+  try{
+    const response=await fetch('/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quarters})})
+    if(!response.ok)throw Error()
+    const {texts}=await response.json()
+    mode.value='local'
+    settingsChanged()
+    const origin=document.documentElement.dataset.archive?'Archive':'Microsoft IR'
+    await Promise.all(uploads.map((input,i)=>setFile(input,new File([texts[i]],'Microsoft Q'+quarters[i]+' FY2025 ['+origin+'].md'))))
+    if(reports.size!==2)throw Error()
+    query.value='cash flow'
+    query.dispatchEvent(new Event('input'))
+    saveStatus.textContent=''
+  }catch{
+    uploads.forEach(input=>setFile(input,null))
+    saveStatus.textContent='Unable to load the Microsoft calls. Try again or import your own files.'
+  }finally{
+    restoring=false
+    setBusy(false)
+  }
+}
+const uploads=[]
+function updateWorkspace(){
+  const ready=reports.size===2
+  main.classList.toggle('ready',ready)
+  document.querySelector('#hint').textContent=reports.size===1?
+    'Add the '+(reports.has(labels[0])?'later':'earlier')+' call to compare.':'Add both transcripts to compare.'
+  const started=uploads.some(input=>input.files.length)
+  document.querySelector('#reuse').hidden=ready||!document.querySelector('#reuse option')
+  demoCalls.hidden=started
+  library.hidden=started||!copies.children.length
+  document.querySelector('#reset').hidden=!started
+  showChanges()
+  if(!ready){
+    if(location.hash.startsWith('#view-'))history.replaceState(null,'',location.pathname+location.search)
+    return showPage()
+  }
+  showPage()
+  const heading=document.querySelector('#title')
+  heading.focus({preventScroll:true})
+  window.scrollTo(0,0)
+}
+function setFile(input,file){
+  const transfer=new DataTransfer()
+  if(file)transfer.items.add(file)
+  input.files=transfer.files
+  return input.onchange()
+}
+document.querySelector('#reset').onclick=()=>{
+  if(busy||!discardResults(true))return
+  query.value=''
+  uploads.forEach(input=>setFile(input,null))
+  uploads[0].focus()
+  listCopies()
+}
+for(const label of labels){
+  const drop=document.createElement('label')
+  drop.className='drop'
+  drop.innerHTML='<strong><b>'+(uploads.length?'B':'A')+'</b>'+label+'</strong><span>Drop a transcript here</span><em>Choose file</em><small role="status">UTF-8 · .txt or .md · up to 2 MB</small><input type="file" accept=".txt,.md,.markdown">'
+  document.querySelector('#files').append(drop)
+  const input=drop.querySelector('input'),caption=drop.querySelector('span'),message=drop.querySelector('small')
+  input.setAttribute('aria-label',label)
+  uploads.push(input)
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
+  drop.ondragleave=()=>drop.classList.remove('over')
+  drop.ondrop=e=>{
+    e.preventDefault()
+    drop.classList.remove('over')
+    if(!input.disabled&&e.dataTransfer.files.length===1)return setFile(input,e.dataTransfer.files[0])
+  }
+  const panel=document.createElement('section')
+  panel.setAttribute('aria-label',label)
+  panel.innerHTML='<strong>'+label+'</strong><small role="status"></small><div></div>'
+  document.querySelector('.grid').append(panel)
+  const status=panel.querySelector('small'), list=panel.querySelector('div')
+  const speaker=document.createElement('select')
+  speaker.setAttribute('aria-label',label+' speaker')
+  speaker.hidden=true
+  panel.insertBefore(speaker,status)
+  speaker.onchange=()=>search()
+  function resetSpeaker(){
+    if(speaker.value){speaker.value='';search()}
+  }
+  const controls=document.createElement('footer')
+  controls.className='controls'
+  controls.innerHTML='<button>Previous</button><button>Next</button>'
+  panel.append(controls)
+  const [prev,next]=controls.children
+  const broaden=document.createElement('button'),note=document.createElement('small'),extra=document.createElement('div')
+  broaden.className='broaden'
+  broaden.hidden=note.hidden=true
+  note.setAttribute('role','status')
+  panel.append(broaden,note,extra)
+  let pending,additional=[]
+  function clearExtra(){
+    pending?.abort()
+    pending=null
+    additional=[]
+    extra.replaceChildren()
+    note.hidden=true
+    broaden.removeAttribute('aria-busy')
+    broaden.textContent='Broaden search'
+    broaden.setAttribute('aria-expanded','false')
+  }
+  broaden.onclick=async()=>{
+    if(pending)return
+    if(!note.hidden){
+      clearExtra()
+      refreshSelectedLine()
+      return
+    }
+    const request=new AbortController()
+    pending=request
+    broaden.setAttribute('aria-busy','true')
+    note.hidden=false
+    note.textContent='Searching this call locally…'
+    try{
+      const scoped=speaker.value?lines.map((s,i)=>speakers[i]===speaker.value?s:''):lines
+      const response=await fetch('/broaden',{method:'POST',signal:request.signal,
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({lines:scoped,phrase:query.value.trim(),exclude:matches})})
+      if(!response.ok)throw Error()
+      const results=await response.json()
+      if(request.signal.aborted)return
+      additional=results.map(r=>r.index)
+      note.textContent=results.length?'Keyword matches only. Verify the claim and period in the transcript.':'No additional keyword matches.'
+      for(const {index,missing} of results){
+        const row=lineRow(index,false)
+        if(missing.length){
+          const warning=document.createElement('span')
+          warning.className='missing'
+          warning.textContent='Missing terms · '+missing.join(', ')
+          row.prepend(warning)
+        }
+        extra.append(row)
+      }
+      refreshSelectedLine()
+    }catch{
+      if(!request.signal.aborted)note.textContent='Broader search unavailable. Try a shorter phrase.'
+    }finally{
+      if(!request.signal.aborted){
+        pending=null
+        broaden.removeAttribute('aria-busy')
+        broaden.textContent='Hide broader results'
+        broaden.setAttribute('aria-expanded','true')
+      }
+    }
+  }
+  controls.setAttribute('aria-label',label+' navigation')
+  status.setAttribute('role','status')
+  const size=10
+  let lines=[],speakers=[],matches=[],start=0,pattern=null
+  const jump=document.createElement('button')
+  jump.className='selected-line'
+  jump.hidden=true
+  panel.append(jump)
+  function refreshSelectedLine(){
+    const selected=pair.get(label)
+    jump.hidden=!selected||matches.slice(start,start+size).includes(selected.number-1)||additional.includes(selected.number-1)
+    if(!jump.hidden)jump.textContent='Selected line '+selected.number+' is not shown · Jump to line'
+  }
+  jump.onclick=()=>{
+    const selected=pair.get(label)
+    if(!selected)return
+    const i=selected.number-1
+    if(speaker.value&&speakers[i]!==speaker.value)resetSpeaker()
+    if(!matches.includes(i)){
+      query.value=''
+      const visibleSearch=pages.querySelector('input[type=search]')
+      if(visibleSearch){visibleSearch.value='';visibleSearch.oninput()}
+      else query.dispatchEvent(new Event('input'))
+    }
+    search(i)
+    list.querySelector('input:checked')?.focus()
+  }
+  let position=0
+  function step(direction){
+    position+=direction*(pattern?1:size)
+    start=Math.floor(position/size)*size
+    render()
+    if(pattern)list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})
+  }
+  prev.onclick=()=>step(-1)
+  next.onclick=()=>step(1)
+  function search(target){
+    const text=query.value.trim()
+    pattern=text?searchPattern(text):null
+    matches=[]
+    lines.forEach((line,i)=>{
+      if((!speaker.value||speakers[i]===speaker.value)&&line.trim()&&(!pattern||pattern.test(line)))matches.push(i)
+    })
+    position=target===undefined?0:Math.max(0,matches.indexOf(target))
+    start=Math.floor(position/size)*size
+    render()
+  }
+  function select(i,source="manual"){
+    if(source==="manual"&&pair.get(label)&&pair.get(label).source!=="manual"){
+      pair.clear()
+      for(const radio of document.querySelectorAll('#reader input:checked')){
+        if(radio.name!==label)radio.checked=false
+      }
+    }
+    pair.set(label,{file:accepted.name,number:i+1,line:lines[i],speaker:speakers[i],source})
+    updateSelection()
+  }
+  function lineRow(i,exact){
+      const row=document.createElement('div')
+      if(exact&&pattern&&matches[position]===i)row.setAttribute('aria-current','true')
+      const p=document.createElement('p')
+      const n=document.createElement('small')
+      n.textContent='Line '+(i+1)+(speakers[i]?' · '+speakers[i]:'')
+
+      const pick=document.createElement('label')
+      const radio=document.createElement('input')
+      radio.type='radio'
+      radio.name=label
+      radio.checked=pair.get(label)?.number===i+1
+      radio.onclick=()=>{
+        if(exact&&pattern){
+          position=matches.indexOf(i)
+          list.querySelector('[aria-current]')?.removeAttribute('aria-current')
+          row.setAttribute('aria-current','true')
+          updateNavigation()
+        }
+        select(i)
+        document.querySelector('#preview').open=true
+      }
+      n.prepend(radio)
+      const match=exact&&pattern?.exec(lines[i])
+      if(!match)pick.append(n,lines[i])
+      else{
+        const at=match.index,term=match[0]
+        const mark=document.createElement('mark')
+        mark.textContent=lines[i].slice(at,at+term.length)
+        pick.append(n,lines[i].slice(0,at),mark,lines[i].slice(at+term.length))
+      }
+      p.append(pick)
+      row.append(p)
+      return row
+  }
+  function render(){
+    clearExtra()
+    const content=document.createDocumentFragment()
+    for(const i of matches.slice(start,start+size))content.append(lineRow(i,true))
+    updateNavigation()
+    list.replaceChildren(content)
+    list.scrollTop=0
+    refreshSelectedLine()
+  }
+  function updateNavigation(){
+    broaden.hidden=!connected||!pattern||position+1<matches.length||
+      query.value.trim().length>512||!/[\p{L}\p{N}]/u.test(query.value)
+    if(broaden.hidden)clearExtra()
+    if(pattern)status.textContent=matches.length?'Matching line '+(position+1)+' of '+matches.length:'No literal match. Try different wording or check the speaker filter.'
+    else status.textContent=matches.length?
+      (start+1)+'–'+Math.min(start+size,matches.length)+' of '+matches.length+' lines':
+      speaker.value?'No matches. Change the speaker filter.':'No readable lines.'
+    controls.hidden=matches.length<=(pattern?1:size)
+    prev.textContent=pattern?'Previous match':'Previous'
+    next.textContent=pattern?'Next match':'Next'
+    prev.disabled=position===0
+    next.disabled=pattern?position+1>=matches.length:start+size>=matches.length
+  }
+  controls.hidden=true
+  let accepted=null
+  input.onchange=async()=>{
+    const file=input.files[0]
+    const reject=reason=>{
+      const restored=new DataTransfer()
+      if(accepted)restored.items.add(accepted)
+      input.files=restored.files
+      if(reason)message.textContent=reason+(accepted?' Previous file kept.':'')
+    }
+    let data
+    if(file){
+      if(!/\.(txt|md|markdown)$/i.test(file.name)||file.size>2000000)
+        return reject('Choose a text or Markdown file up to 2 MB.')
+      try{data=await file.text()}catch{
+        if(input.files[0]===file)reject('Could not read this file.')
+        return
+      }
+      if(input.files[0]!==file)return
+      if(!data.trim())return reject('This file is empty. Choose another transcript.')
+      if((busy&&!restoring)||!discardResults(true))return reject()
+    }
+    savedComparison=savedAnswer=null
+    accepted=null
+    saveStatus.textContent=''
+    researchLog.length=0
+    answers.replaceChildren()
+    ask.value=''
+    resetResearchConsent()
+    pair.clear()
+    query.value=''
+    query.dispatchEvent(new Event('input'))
+    reports.delete(label)
+    drop.classList.remove('loaded')
+    caption.textContent=file?file.name:'Drop a transcript here'
+    message.textContent=file?'Reading file…':'UTF-8 · .txt or .md · up to 2 MB'
+    drop.querySelector('em').textContent=file?'Replace file':'Choose file'
+    updateWorkspace()
+    updateSelection()
+    controls.hidden=true
+    lines=[]
+    list.replaceChildren()
+    status.textContent=file?'Reading file…':'Select a transcript'
+    if(!file)return
+    try{
+      lines=data.split(/\r\n?|\n/)
+      speakers=detectSpeakers(lines)
+      const names=[...new Set(speakers.filter(Boolean))]
+      speaker.replaceChildren(new Option('All speakers',''))
+      for(const name of names)speaker.add(new Option(name,name))
+      speaker.hidden=!names.length
+      search()
+      reports.set(label,{lines,reveal:(i,quote)=>{
+        resetSpeaker()
+        search(i)
+        const target=list.querySelectorAll('input')[matches.indexOf(i)-start]
+        const pick=target.closest('label')
+        const text=lines[i],at=text.indexOf(quote)
+        const mark=document.createElement('mark')
+        mark.textContent=quote
+        pick.replaceChildren(pick.firstElementChild,text.slice(0,at),mark,text.slice(at+quote.length))
+        target.focus()
+        mark.scrollIntoView({block:'center'})
+      },resetSpeaker,file:file.name,refreshSelectedLine,select:(i,source)=>{
+        select(i,source)
+        search(i)
+        const row=list.querySelector('input:checked').closest('div')
+        list.scrollTop=row.getBoundingClientRect().top-list.getBoundingClientRect().top
+      }})
+      accepted=file
+      drop.classList.add('loaded')
+      message.textContent='Ready · '+lines.length.toLocaleString()+' lines'
+      updateWorkspace()
+    }catch{if(input.files[0]===file)message.textContent='Could not read this file.'}
+  }
+  query.addEventListener('input',()=>{if(lines.length)search()})
+}
+const saveCopy=document.querySelector('#saveCopy'),saveDialog=document.querySelector('#saveDialog')
+const saveStatus=document.querySelector('#saveStatus'),copyName=document.querySelector('#copyName')
+const library=document.querySelector('#library'),copies=document.querySelector('#copies')
+const deviceLibrary=document.documentElement.dataset.library==='local'
+const saveWhere=document.querySelector('#saveWhere'),storageNote=document.querySelector('#storageNote')
+if(deviceLibrary){
+  document.querySelector('#destination').hidden=false
+  const browserNote=storageNote.textContent
+  saveWhere.onchange=()=>{
+    storageNote.textContent=saveWhere.value==='browser'?browserNote:
+      'Stored in local files outside this browser. Anyone with access to the running local reader can open or delete these copies.'
+  }
+  saveWhere.onchange()
+}
+async function deviceRequest(action,fields={}){
+  const response=await fetch('/workspace',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action,...fields})})
+  if(!response.ok)throw Error('Local storage unavailable')
+  return response.json()
+}
+function showSources(sources){
+  const reuse=document.querySelector('#reuse')
+  reuse.replaceChildren()
+  reuse.hidden=!sources.length||reports.size===2
+  if(!sources.length)return
+  labels.forEach((label,i)=>{
+    const picker=document.createElement('select')
+    picker.setAttribute('aria-label',label+' from saved transcripts')
+    picker.add(new Option(label+' · Use a saved transcript',''))
+    for(const source of sources){
+      picker.add(new Option([...source.tags,source.name].filter(Boolean).join(' · '),source.digest))
+    }
+    picker.onchange=async()=>{
+      if(!picker.value||busy)return
+      const source=sources[picker.selectedIndex-1]
+      picker.selectedIndex=0
+      setBusy(true)
+      try{
+        const {text}=await deviceRequest('source',{digest:source.digest})
+        const file=new File([text],source.name)
+        setBusy(false)
+        await setFile(uploads[i],file)
+        if(uploads[i].files[0]===file&&reports.has(label))reports.get(label).tags=source.tags
+      }catch{saveStatus.textContent='Could not load that transcript. Check the local reader and saved files.'}
+      finally{setBusy(false)}
+    }
+    reuse.append(picker)
+  })
+}
+function requestValue(request){
+  return new Promise((resolve,reject)=>{
+    request.onsuccess=()=>resolve(request.result)
+    request.onerror=()=>reject(request.error)
+  })
+}
+async function storage(method,key,value){
+  const opening=indexedDB.open('callnote.workspaces',2)
+  opening.onupgradeneeded=()=>{
+    const db=opening.result
+    const store=db.objectStoreNames.contains('copies')?
+      opening.transaction.objectStore('copies'):db.createObjectStore('copies')
+    store.createIndex('references','hashes',{multiEntry:true})
+    db.createObjectStore('texts')
+  }
+  opening.onblocked=()=>{saveStatus.textContent='Close older EarningsTrace tabs to update saved workspaces.'}
+  const db=await requestValue(opening)
+  const writing=['add','delete'].includes(method)
+  const tx=db.transaction(['copies','texts'],writing?'readwrite':'readonly')
+  db.close()
+  const done=new Promise((resolve,reject)=>{
+    tx.oncomplete=resolve
+    tx.onabort=()=>reject(tx.error)
+  })
+  const store=tx.objectStore('copies'),texts=tx.objectStore('texts')
+  try{
+    let result
+    if(method==='add'){
+      const {bodies,...record}=value
+      for(const [hash,text] of bodies){
+        if(!await requestValue(texts.count(hash)))texts.add(text,hash)
+      }
+      store.add(record,key)
+    }else if(method==='delete'){
+      const record=await requestValue(store.get(key))
+      store.delete(key)
+      for(const hash of new Set(record?.hashes)){
+        if(!await requestValue(store.index('references').count(hash)))texts.delete(hash)
+      }
+    }else if(method==='get'){
+      result=await requestValue(store.get(key))
+      if(result?.version===2){
+        for(const [i,file] of result.files.entries())file.text=await requestValue(texts.get(result.hashes[i]))
+      }
+    }else if(method==='getAllKeys')result=await requestValue(store.getAllKeys())
+    else throw Error()
+    await done
+    return result
+  }catch(error){
+    try{tx.abort()}catch{}
+    await done.catch(()=>{})
+    throw error
+  }
+}
+const callLabels=document.querySelector('#callLabels')
+const fields=labels.map(label=>{
+  const group=document.createElement('fieldset')
+  const title=document.createElement('legend')
+  title.textContent=label
+  group.append(title)
+  callLabels.append(group)
+  return ['Company or ticker','Reporting period'].map(prompt=>{
+    const field=document.createElement('label'),input=document.createElement('input')
+    field.textContent=prompt
+    input.maxLength=80
+    field.append(input)
+    group.append(field)
+    return input
+  })
+})
+function suggestLabels(filename){
+  const base=filename.replace(/\.[^.]+$/,'').replace(/ \[(Archive|Microsoft IR)\]$/,'').replace(/[_·–—-]+/g,' ').trim()
+  const match=base.match(/^(.+?)\s+(Q[1-4]\s*(?:FY\s*)?20\d\d|(?:FY\s*)?20\d\d\s*Q[1-4]|FY\s*20\d\d)(?:\s+(?:earnings call|transcript))*$/i)
+  return match?[match[1].trim().slice(0,80),match[2].toUpperCase()]:['','']
+}
+async function sharedRecord(snapshot){
+  const bodies=new Map(),hashes=[]
+  for(const file of snapshot.files){
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(file.text))
+    const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+    hashes.push(hash)
+    bodies.set(hash,file.text)
+    delete file.text
+  }
+  return {...snapshot,hashes,bodies}
+}
+const filterCopies=document.querySelector('#filterCopies')
+filterCopies.oninput=()=>{
+  const terms=filterCopies.value.toLowerCase().trim().split(/\s+/)
+  for(const row of copies.children)row.hidden=!terms.every(term=>row.dataset.search.includes(term))
+  document.querySelector('#noCopies').hidden=!copies.children.length||!!copies.querySelector('div:not([hidden])')
+}
+saveCopy.onclick=()=>{
+  if(!deviceLibrary&&!window.isSecureContext){
+    saveStatus.textContent='To save in this browser, open EarningsTrace from a local file, localhost or HTTPS.'
+    return
+  }
+  copyName.value=labels.map(label=>reports.get(label).file).join(' → ').slice(0,140)
+  fields.forEach(([company,period],i)=>{
+    const call=reports.get(labels[i])
+    ;[company.value,period.value]=call.tags||suggestLabels(call.file)
+  })
+  callLabels.open=true
+  saveDialog.showModal()
+  copyName.select()
+}
+document.querySelector('#cancelCopy').onclick=()=>saveDialog.close()
+document.querySelector('#commitCopy').onclick=async()=>{
+  const name=copyName.value.trim()
+  if(!name){copyName.focus();return}
+  const selected=document.querySelector('button[data-change][aria-pressed=true]')
+  const snapshot={
+    version:2,files:labels.map((label,i)=>{
+      const call=reports.get(label)
+      return {name:call.file,tags:fields[i].map(input=>input.value.trim()),text:call.lines.join('\n')}
+    }),
+    selection:labels.map(label=>pair.get(label)?.number??null),
+    metric:selected&&[selected.parentElement.id,selected.dataset.change,selected.dataset.lines],
+    comparison,comparisonVersion:1,researchLog,mode:mode.value,model:model.value,reviewer:reviewer.value,
+    search:query.value,view:main.dataset.view||'compare'
+  }
+  saveDialog.close()
+  setBusy(true)
+  try{
+    const device=deviceLibrary&&saveWhere.value==='device'
+    const record=device?snapshot:await sharedRecord(structuredClone(snapshot))
+    const tags=record.files.map(file=>file.tags.join(' ').trim())
+    if(device)await deviceRequest('save',{id:crypto.randomUUID(),name,snapshot})
+    else await storage('add',[Date.now(),crypto.randomUUID(),name,...tags],record)
+    record.files.forEach((file,i)=>reports.get(labels[i]).tags=file.tags)
+    clearCopy()
+    savedComparison=comparison
+    savedAnswer=researchLog.at(-1)
+    saveStatus.textContent='Saved “'+name+'” '+(device?'on this computer':'in this browser')+'. Open it from New comparison.'
+  }catch{
+    saveStatus.textContent='Could not save. Check storage permissions and available space. Your workspace is still open.'
+  }finally{setBusy(false)}
+}
+let listing=0
+async function listCopies(){
+  const generation=++listing
+  try{
+    const [browser,device]=await Promise.allSettled([storage('getAllKeys'),deviceLibrary?deviceRequest('list'):{keys:[],sources:[]}])
+    if(generation!==listing)return
+    if(browser.status==='rejected')saveStatus.textContent='Browser saves are unavailable.'
+    if(device.status==='rejected')saveStatus.textContent='Computer saves are unavailable. Check the local reader.'
+    if(device.value?.cleanupPending)saveStatus.textContent='Some unused transcript files could not be removed. Check file permissions and reload to retry.'
+    const keys=[...(browser.value||[]).map(key=>({key,local:false})),
+      ...(device.value?.keys||[]).map(key=>({key,local:true}))].sort((a,b)=>b.key[0]-a.key[0])
+    showSources(device.value?.sources||[])
+    copies.replaceChildren()
+    for(const {key,local} of keys){
+      const location=local?'this computer':'this browser'
+      const row=document.createElement('div')
+      const open=document.createElement('button'),remove=document.createElement('button')
+      open.textContent=key[2]
+      const date=document.createElement('small')
+      row.dataset.search=key.slice(2).join(' ').toLowerCase()
+      date.textContent=[key.slice(3).filter(Boolean).join(' → '),new Date(key[0]).toLocaleString(),location].filter(Boolean).join(' · ')
+      open.append(date)
+      open.onclick=()=>openCopy(key,local)
+      remove.textContent='Delete'
+      remove.setAttribute('aria-label','Delete '+key[2])
+      remove.onclick=async()=>{
+        if(!confirm('Delete the saved copy “'+key[2]+'” from '+location+'? Transcripts used only by this copy will also be removed.'))return
+        try{
+          if(local)await deviceRequest('delete',{id:key[1]})
+          else await storage('delete',key)
+          await listCopies()
+        }catch{saveStatus.textContent='Could not delete this saved workspace.'}
+      }
+      row.append(open,remove)
+      copies.append(row)
+    }
+    filterCopies.oninput()
+    library.hidden=!keys.length||uploads.some(input=>input.files.length)
+  }catch{saveStatus.textContent='Saved workspaces are unavailable in this browser.'}
+}
+async function openCopy(key,local){
+  if(busy||uploads.some(input=>input.files.length))return
+  restoring=true
+  setBusy(true)
+  library.inert=true
+  try{
+    const saved=local?await deviceRequest('open',{id:key[1]}):await storage('get',key)
+    if(![1,2].includes(saved?.version)||saved.files.length!==2||!saved.files.every(f=>typeof f.text==='string'&&f.text.trim()))throw Error()
+    const lines=saved.files.map(f=>f.text.split('\n'))
+    for(const {item} of saved.researchLog){
+      for(const [i,side] of ['earlier','later'].entries()){
+        for(const ref of item[side]){
+          for(const citation of [ref,ref.context].filter(Boolean)){
+            if(!lines[i][citation.index]?.includes(citation.quote))throw Error()
+          }
+        }
+      }
+    }
+    await Promise.all(saved.files.map((f,i)=>setFile(uploads[i],new File([f.text],f.name))))
+    if(reports.size!==2)throw Error()
+    saved.files.forEach((file,i)=>reports.get(labels[i]).tags=file.tags)
+    mode.value=saved.mode
+    for(const select of [model,reviewer]){
+      const value=saved[select.id]
+      if([...select.options].some(option=>option.value===value))select.value=value
+    }
+    settingsChanged()
+    const calls=labels.map(label=>reports.get(label))
+    const oldComparison=saved.comparison&&saved.comparisonVersion!==1
+    if(saved.comparison&&!oldComparison)renderComparison(saved.comparison,calls)
+    for(const entry of saved.researchLog)showAnswer(entry.item,entry.modelName)
+    pair.clear()
+    updateSelection()
+    const row=saved.metric&&[...document.querySelectorAll('button[data-change]')].find(b=>
+      b.parentElement.id===saved.metric[0]&&b.dataset.change===saved.metric[1]&&b.dataset.lines===saved.metric[2])
+    for(const radio of document.querySelectorAll('#reader input:checked'))radio.checked=false
+    if(row)row.onclick()
+    else saved.selection.forEach((number,i)=>{if(number!==null)calls[i].select(number-1,'manual')})
+    query.value=saved.search
+    query.dispatchEvent(new Event('input'))
+    history.replaceState(null,'','#view-'+saved.view)
+    showPage()
+    if(saved.view==='transcript'&&researchLog.length){
+      research.querySelector('details').open=true
+      document.querySelector('#qa').open=true
+    }
+    savedComparison=comparison
+    savedAnswer=researchLog.at(-1)
+    saveStatus.textContent='Opened “'+key[2]+'”. '+(oldComparison?'Earlier AI figures were set aside. Check the original excerpts.':saved.metric&&!row?
+      (saved.metric[0]==='metrics'?'Restored the original excerpts without automatic figures.':'The previous metric no longer passes source checks. Select another comparison.'):'Save again to keep a new copy.')
+  }catch{
+    uploads.forEach(input=>setFile(input,null))
+    saveStatus.textContent='Could not open this copy. It may have been deleted or saved in an incompatible format.'
+    await listCopies()
+  }finally{
+    restoring=false
+    library.inert=false
+    setBusy(false)
+  }
+}
+listCopies()
+</script>
+</html>

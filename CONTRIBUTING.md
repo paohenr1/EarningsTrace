@@ -1,0 +1,7 @@
+# Contributing to EarningsTrace
+
+To report a problem, include your browser, operating system, how you opened the reader, what you expected and what happened. For a citation error, describe the punctuation, line breaks or speaker labels needed to reproduce it. Keep private transcripts, exports, credentials and browser profiles out of issues and pull requests.
+
+For a code change, start from a branch of `main`. Add a small regression case in `tests/` and run the [local checks](docs/development.md). They use temporary browser profiles and simulated AI responses. No provider account is required.
+
+Describe the user-visible change and the checks you ran in your pull request. For interface changes, include desktop and narrow-screen screenshots without personal data. If you add a file, review the public file list in `.githooks/pre-commit` and update it in the same pull request.

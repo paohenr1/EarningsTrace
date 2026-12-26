@@ -1,0 +1,27 @@
+# Track only reviewed public paths. Local data and new top-level folders stay private.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/CONTRIBUTING.md
+!/.github/
+!/.githooks/
+!/core/
+!/web/
+!/tests/
+!/docs/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.tsv
+.env
+.env.*
+*.pem
+*.key
+*.pdf
+*.zip
+node_modules/
+__pycache__/
+private/
+!/.gitattributes
