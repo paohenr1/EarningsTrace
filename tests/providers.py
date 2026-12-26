@@ -64,6 +64,13 @@ def exercise(kind):
             conn.request('GET','/web/import.html')
             html=conn.getresponse().read().decode()
             assert client.key not in html and primary in html and f'data-provider="{client.name}"' in html
+        with closing(HTTPConnection('127.0.0.1',server.server_port)) as conn:
+            conn.request('GET','/web/import.html',headers={'Host':'example.invalid'})
+            res=conn.getresponse()
+            assert res.status==403 and client.session.encode() not in res.read()
+        with patch.dict(headers,Origin='https://example.invalid'):
+            request('/workspace',403)
+            request('/analyze',403)
         assert (request('/estimate')['estimate'] is None)==(kind!='openai')
         request('/analyze',403)
         headers['X-EarningsTrace-Consent']=primary+'|'+secondary

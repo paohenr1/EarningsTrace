@@ -59,7 +59,7 @@ AI Compare checks the cited amount against nearby metric wording and withholds s
 
 **Privacy and cost** — Full-call analysis sends both transcripts to your chosen provider after approval. Provider fees may apply. Use only documents you have permission to share.
 
-OpenAI has been tested with live requests. Anthropic, Gemini and compatible endpoints have been tested with simulated responses. Model availability depends on your provider and account. A quote split across lines or containing unusual spacing can fail exact matching. Check the original passage when an answer is withheld.
+OpenAI has been tested with live requests. Anthropic, Gemini and compatible endpoints have been tested with simulated responses. Model availability depends on your provider and account. Each quote must fit on one source line. The reader treats regular and nonbreaking spaces as equivalent for lookup, then displays the original text. It rejects ambiguous matches and quotes assembled across lines. Check the original passage when an answer is withheld.
 
 Choose one provider when starting the Python reader. To use OpenAI with a temporary key, run this command from the project folder with Python 3.10 or newer.
 

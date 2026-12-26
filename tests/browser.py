@@ -78,7 +78,12 @@ addEventListener('load',async()=>{
       verify(find('#download').disabled,'one selection')
       picks[1].click()
       verify(!find('#download').disabled,'manual pair')
-      if(innerWidth<=650)verify(find('#download').getBoundingClientRect().top<find('#preview').getBoundingClientRect().top,'export before long evidence')
+      verify(find('#download').getBoundingClientRect().top<find('#preview').getBoundingClientRect().top,'export before long evidence')
+      if(innerWidth>950){
+        const region=find('#preview>div')
+        region.focus()
+        verify(document.activeElement===region&&region.clientHeight<=Math.ceil(innerHeight*.36),'bounded keyboard-readable evidence')
+      }
       await find('#copyQuotes').onclick()
       verify(copied.includes('“Free cash flow was negative $5 million.”')&&copied.includes('Q1 2025.txt · Line 3')&&
         copied.includes('Q2 2025.txt · Line 3')&&copied.includes('Speaker unknown'),'copy exact quotes and sources')

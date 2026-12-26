@@ -113,6 +113,18 @@ def accepts(item, calls=qa_calls):
 
 
 assert accepts(qa_item)
+spaced = 'Free cash flow was $24.5 billion'
+source = spaced.replace('5 ', '5\u00a0')
+def space_result(line, quote=spaced):
+    item = dict(qa_item, earlier=[cite(0,quote)])
+    return analysis.validate_research([[line],qa_calls[1]],dict(items=[item]))['items']
+
+assert space_result('Reported: '+source+'.')[0]['earlier'][0]['quote']==source
+assert not space_result(source+' and '+spaced)
+assert not space_result(source,spaced.replace('24.5','24.6'))
+assert not space_result(source,spaced.replace('$','-$'))
+assert not space_result(source,spaced.replace('5 ','5\n'))
+assert not accepts(dict(qa_item,earlier=[cite(0,spaced)]),[spaced.split('5 '),qa_calls[1]])
 for index,quote in [(True,'Demand fell'),(-1,'Demand fell'),(2,'Demand fell'),(1,'Demand rose'),
                     (1,'demand fell'),(1,' '),(1,42)]:
     assert not accepts(dict(qa_item,earlier=[cite(index,quote)]))

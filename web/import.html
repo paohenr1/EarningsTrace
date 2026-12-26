@@ -39,6 +39,10 @@ section>div{max-height:56vh;overflow:auto;scrollbar-gutter:stable}
 #nearby[hidden]{display:none}
 #theme{border:0}
 #preview{scroll-margin-top:85px}
+@media(min-width:951px){
+ #preview>div{max-height:36vh;overflow:auto}
+ #preview>div:focus-visible{outline:2px solid var(--accent)}
+}
 #analysis p{margin:10px 0;overflow-wrap:anywhere}
 #analysis button{min-height:42px}
 #findings{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
@@ -286,10 +290,10 @@ Add the earlier and later transcripts to compare passages and check the original
 </div>
 <div id="evidence"><div class="eyebrow">EVIDENCE</div><h2 id="subject">Select a line in each call</h2>
 <span id="selection" role="status"></span>
-<details id="preview" hidden><summary>Transcript excerpts</summary><div></div></details>
 <div class="controls"><button id="nearby" hidden aria-expanded="true" aria-controls="preview">Hide context</button><button id="copyQuotes" disabled>Copy both quotes</button><button id="download" disabled>Export pair (.tsv)</button></div>
 <small id="copyStatus" role="status"></small>
 <textarea id="quoteText" aria-label="Quotes for manual copying" readonly hidden rows="6"></textarea>
+<details id="preview" hidden><summary>Transcript excerpts</summary><div role="region" aria-label="Selected excerpts and context" tabindex="0"></div></details>
 <details id="ai" hidden><summary>Review just the two excerpts in the terminal</summary>
 <p>Export the pair, then run <code>python core/review.py "path/to/earningstrace-comparison.tsv"</code> from the project folder. Preview both excerpts before approving a paid request to OpenAI with your own key. The browser sends nothing.</p></details>
 </div></div>
@@ -747,14 +751,6 @@ const download=document.querySelector('#download')
 const copyQuotes=document.querySelector('#copyQuotes')
 const copyStatus=document.querySelector('#copyStatus')
 const quoteText=document.querySelector('#quoteText')
-const narrowEvidence=matchMedia('(max-width:950px)')
-function placeExcerpt(){
-  const preview=document.querySelector('#preview')
-  if(narrowEvidence.matches)quoteText.after(preview)
-  else document.querySelector('#selection').after(preview)
-}
-narrowEvidence.onchange=placeExcerpt
-placeExcerpt()
 function clearCopy(){
   copyStatus.textContent=''
   quoteText.hidden=true
@@ -810,6 +806,7 @@ function updateSelection(){
     }
     return excerpt
   }))
+  preview.querySelector('div').scrollTop=0
   nearby.hidden=!preview.querySelector('.context')
   const prompt=pair.size===1?'Select a line from the '+labels.find(label=>!pair.has(label)).toLowerCase()+' to complete the pair.':''
   document.querySelector('#selection').textContent=prompt
