@@ -1,4 +1,4 @@
-"""Preview a EarningsTrace pair and optionally request one OpenAI review."""
+"""Preview an EarningsTrace pair and optionally request one OpenAI review."""
 import argparse
 import json
 import os
