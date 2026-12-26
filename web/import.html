@@ -41,6 +41,7 @@ section>div{max-height:56vh;overflow:auto;scrollbar-gutter:stable}
 #preview{scroll-margin-top:85px}
 @media(min-width:951px){
  #preview>div{max-height:36vh;overflow:auto}
+ #preview .source-line{position:sticky;top:0;background:var(--surface);padding-bottom:6px}
  #preview>div:focus-visible{outline:2px solid var(--accent)}
 }
 #analysis p{margin:10px 0;overflow-wrap:anywhere}
@@ -401,6 +402,7 @@ nearby.onclick=()=>{
   const compact=preview.classList.toggle('compact')
   nearby.textContent=compact?'Show context':'Hide context'
   nearby.setAttribute('aria-expanded',String(!compact))
+  revealPassage()
 }
 const analysis=document.querySelector('#analysis')
 const mode=document.querySelector('#mode'),model=document.querySelector('#model'),reviewer=document.querySelector('#reviewer')
@@ -738,6 +740,7 @@ function addChange(box,calls,{indices,text,cells},prefix='',amounts=[]){
       mark.textContent=literal
       excerpt.replaceChildren(content.slice(0,at),mark,content.slice(at+literal.length))
     })
+    revealPassage()
   }
   box.append(button)
 }
@@ -779,6 +782,14 @@ function pairHint(){
   if(pair.size===2)return 'Both lines selected. Open Compare to review or export them.'
   return document.querySelector('#selection').textContent||'Select a line in each call, then open Compare to see the excerpts together.'
 }
+function revealPassage(side=0){
+  const region=document.querySelector('#preview>div')
+  const excerpt=region.children[side]
+  const passage=excerpt?.querySelector('.passage')
+  if(!passage||region.scrollHeight<=region.clientHeight)return
+  const top=passage.getBoundingClientRect().top-region.getBoundingClientRect().top
+  region.scrollTop+=top-excerpt.querySelector('.source-line').offsetHeight-8
+}
 function updateSelection(){
   clearCopy()
   copyQuotes.disabled=pair.size!==2
@@ -794,7 +805,10 @@ function updateSelection(){
     const passage=document.createElement('span')
     passage.className='passage'
     passage.textContent=line
-    excerpt.append(label+' · '+file+' · Line '+number)
+    const source=document.createElement('div')
+    source.className='source-line'
+    source.textContent=label+' · '+file+' · Line '+number
+    excerpt.append(source)
     const lines=reports.get(label).lines
     for(let j=number-3;j<=number+1;j++){
       if(j===number-1){excerpt.append(passage);continue}
@@ -806,7 +820,7 @@ function updateSelection(){
     }
     return excerpt
   }))
-  preview.querySelector('div').scrollTop=0
+  revealPassage()
   nearby.hidden=!preview.querySelector('.context')
   const prompt=pair.size===1?'Select a line from the '+labels.find(label=>!pair.has(label)).toLowerCase()+' to complete the pair.':''
   document.querySelector('#selection').textContent=prompt
@@ -1263,6 +1277,7 @@ for(const label of labels){
         }
         select(i)
         document.querySelector('#preview').open=true
+        revealPassage(pair.size===1?0:labels.indexOf(label))
       }
       n.prepend(radio)
       const match=exact&&pattern?.exec(lines[i])

@@ -82,7 +82,13 @@ addEventListener('load',async()=>{
       if(innerWidth>950){
         const region=find('#preview>div')
         region.focus()
-        verify(document.activeElement===region&&region.clientHeight<=Math.ceil(innerHeight*.36),'bounded keyboard-readable evidence')
+        verify(document.activeElement===region&&region.scrollHeight>region.clientHeight,'long evidence scrolls by keyboard')
+        for(const i of [0,1]){
+          picks[i].click()
+          const quote=region.children[i].querySelector('.passage').getBoundingClientRect()
+          const box=region.getBoundingClientRect()
+          verify(quote.top>=box.top-1&&quote.bottom<=box.bottom+1,'selected passage in view')
+        }
       }
       await find('#copyQuotes').onclick()
       verify(copied.includes('“Free cash flow was negative $5 million.”')&&copied.includes('Q1 2025.txt · Line 3')&&
