@@ -95,7 +95,7 @@ function metricChanges(earlier,later){
     const label=key[0].toUpperCase()+key.slice(1)
     const difference=(delta>0?'+':'')+amount
     const cells=[label,formatMetric(a),formatMetric(b),difference]
-    changes.push({indices:[a.index,b.index],cells,text:label+' · '+cells[1]+' → '+cells[2]+' ('+difference+')'})
+    changes.push({indices:[a.index,b.index],values:[scaled(a),scaled(b)],cells,text:label+' · '+cells[1]+' → '+cells[2]+' ('+difference+')'})
   }
   return changes
 }

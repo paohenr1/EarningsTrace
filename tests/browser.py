@@ -15,6 +15,13 @@ addEventListener('load',async()=>{
   try{
     const find=s=>document.querySelector(s)
     {
+      const cash=(value,unit)=>new Map([['cash flow',{value,unit,index:0}]])
+      const [change]=metricChanges(cash(-500,'$M'),cash(1.5,'$B'))
+      const cells=[document.createElement('span'),document.createElement('span')]
+      drawBars(cells,change.values)
+      const [early,late]=cells.map(cell=>cell.firstChild.style)
+      verify(early.getPropertyValue('--from')==='0%'&&early.getPropertyValue('--size')==='25%'&&
+        late.getPropertyValue('--from')==='25%'&&late.getPropertyValue('--size')==='75%','signed bars share a zero and units')
       const speakerLines=[
         'CFO: Revenue grew.', 'We also reduced costs.',
         'Operating margin: 17%', 'This is unattributed.',
@@ -40,6 +47,8 @@ addEventListener('load',async()=>{
       verify(detectSpeakers(['Operator','Sam T. Green','','One.','','Two.','Operator','Sam T. Green'])[5]==='Sam T. Green','repeated names')
       verify(!detectSpeakers(['Product Highlights','','Product Highlights','','Sales rose.']).at(-1),'repeated headings without operator')
       const prepared=['Amy Hood, chief financial officer', 'AMY HOOD:', '', 'First paragraph.', '', 'Cash flow rose.', 'OTHER PERSON:', 'Question?']
+      const speech=[...prepared.slice(0,6),'To share just one example: demand rose.', '', 'Gaming hours rose.', 'New Analyst: Why?']
+      verify(detectSpeakers(speech).slice(-4).join('|')==='AMY HOOD||AMY HOOD|','colon within remarks and new speaker')
       verify(detectSpeakers(prepared).slice(1).join('|')==='||AMY HOOD||AMY HOOD||','standalone cue and handoff')
       verify(!detectSpeakers(['NET INCOME:', 'Profit rose.', 'NET INCOME: Higher.'])[1],'heading is not a speaker')
       verify(!companyScope(['Cloud segment.', 'Now, back to total company results.', 'Free cash flow was $5 billion.']).excluded.has(2),'company transition')
@@ -54,6 +63,7 @@ addEventListener('load',async()=>{
       verify(repeated.join('|')==='Operator|Susan Li||Susan Li|','recurring name labels')
       const comparing=()=>find('#workspace').getClientRects().length>0
       verify(!comparing(),'empty start')
+      verify(find('#demoCalls summary').getBoundingClientRect().top<find('#files').getBoundingClientRect().top,'demo before upload areas')
       const light=document.body.classList.contains('light')
       find('#theme').click()
       verify(document.body.classList.contains('light')!==light,'comparison theme')
@@ -61,28 +71,67 @@ addEventListener('load',async()=>{
       verify(document.title.includes('EarningsTrace')&&find('.brand').textContent.trim()==='EarningsTrace','reader brand')
       const orchardSample=['Revenue was $24 million.\nOperating margin was 15%.\nFree cash flow was negative $5 million.',
     'Revenue was $27 million.\nOperating margin was 17%.\nFree cash flow was negative $2 million.']
-  await Promise.all(uploads.map((input,i)=>setFile(input,new File([orchardSample[i]],'Orchard Ferry · Q'+(i+1)+' 2025.txt'))))
+      history.replaceState(null,'','#view-compare')
+      await Promise.all(uploads.map((input,i)=>setFile(input,new File([orchardSample[i]],'Orchard Ferry · Q'+(i+1)+' 2025.txt'))))
+      verify(main.dataset.view==='overview'&&!pair.size&&!query.value,'new pair starts on an independent overview')
+      verify(find('#callSummary').innerText.includes('Orchard Ferry')&&find('#callSummary .later').innerText.includes('Q2'),'call identity')
+      verify(find('nav [aria-current=page]').textContent==='Overview','active view')
+      verify(document.documentElement.scrollWidth<=document.documentElement.clientWidth,'overview width')
+      function checkScales(){
+        const tracks=[...document.querySelectorAll('#topics .trackBar')]
+        verify(tracks.length>=6&&tracks.every(t=>t.clientWidth>0&&Math.abs(t.clientWidth-tracks[0].clientWidth)<=1),'one scale across all topic rows')
+      }
+      checkScales()
+      const initialTopics=find('#topics').innerText
+      verify(find('#topics button').getAttribute('aria-label').includes('Revenue · Earlier 1 · Later 1'),'initial topic counts')
+      verify(find('#topics b').innerText==='No change'&&find('#topics h2').innerText.includes('Lines'),'counts have units and a plain-language comparison')
+      await visit(find('nav a[href="#view-compare"]'))
       verify(comparing()&&!find('#metrics')&&find('#preview').hidden&&find('#download').disabled,'manual comparison starts empty')
+      verify(!find('#files').getClientRects().length,'loaded calls start compact')
+      find('#toggleFiles').click()
+      verify(find('#files').getClientRects().length&&find('#toggleFiles').getAttribute('aria-expanded')==='true','call replacement available')
+      find('#toggleFiles').click()
       async function visit(link){
         const changed=new Promise(resolve=>window.addEventListener('hashchange',resolve,{once:true}))
         link.click()
         await changed
-        verify(document.documentElement.scrollWidth<=innerWidth,'workspace width')
+        verify(document.documentElement.scrollWidth<=document.documentElement.clientWidth,'workspace width '+location.hash)
       }
       searchFiles('cash flow')
       verify(find('[type=search]').value==='cash flow'&&find('#phraseHint').textContent.includes('How did cash flow compare?'),'literal search question')
       let copied=''
       Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{copied=text}}})
       const picks=document.querySelectorAll('#reader input[type=radio]')
+      if(innerWidth<500){
+        find('#jumpResults').click()
+        verify(document.activeElement===picks[0],'phone results focus')
+      }
+      const positionOf=element=>element.getBoundingClientRect().top
+      const beforeFirst=positionOf(picks[1])
       picks[0].click()
+      verify(Math.abs(positionOf(picks[1])-beforeFirst)<1,'later result stays still after earlier pick')
+      verify(find('#viewQuote').getClientRects().length&&!find('#preview').open,'single quote is compact')
+      find('#viewQuote').click()
+      verify(find('#preview').open&&find('#preview').innerText.includes('negative $5 million'),'single quote opens on request')
+      find('#viewQuote').click()
+      verify(Math.abs(positionOf(picks[1])-beforeFirst)<1,'closing single quote restores results')
       verify(find('#download').disabled,'one selection')
       picks[1].click()
       verify(!find('#download').disabled,'manual pair')
+      verify(!find('#preview').open&&!find('#nearby').getClientRects().length,'pair starts collapsed')
+      find('#preview summary').click()
+      const selectedStarts=[...document.querySelectorAll('#preview .passage')].map(el=>el.getBoundingClientRect().top)
+      verify([...document.querySelectorAll('#preview .context')].every(el=>el.getBoundingClientRect().top>el.parentElement.querySelector('.passage').getBoundingClientRect().top),'selected text precedes surrounding lines')
+      if(innerWidth>=1200)verify(Math.abs(selectedStarts[0]-selectedStarts[1])<2,'paired selections aligned')
       verify(find('#download').getBoundingClientRect().top<find('#preview').getBoundingClientRect().top,'export before long evidence')
       if(innerWidth>950){
         const region=find('#preview>div')
         region.focus()
-        verify(document.activeElement===region&&region.scrollHeight>region.clientHeight,'long evidence scrolls by keyboard')
+        verify(document.activeElement===region,'keyboard can reach evidence')
+        if(innerWidth>=1200){
+          const [a,b]=region.children
+          verify(b.getBoundingClientRect().left>=a.getBoundingClientRect().right,'desktop excerpts side by side')
+        }else verify(region.scrollHeight>region.clientHeight,'stacked evidence scrolls by keyboard')
         for(const i of [0,1]){
           picks[i].click()
           const quote=region.children[i].querySelector('.passage').getBoundingClientRect()
@@ -90,6 +139,10 @@ addEventListener('load',async()=>{
           verify(quote.top>=box.top-1&&quote.bottom<=box.bottom+1,'selected passage in view')
         }
       }
+      find('#preview .later .source-line button').click()
+      verify(main.dataset.view==='transcript'&&document.activeElement.name==='Later call'&&find('#reader mark').textContent.includes('negative $2 million'),'compare opens the cited later passage')
+      await visit(find('#reviewPair'))
+      verify(comparing()&&pair.size===2,'return to Compare keeps the pair')
       await find('#copyQuotes').onclick()
       verify(copied.includes('“Free cash flow was negative $5 million.”')&&copied.includes('Q1 2025.txt · Line 3')&&
         copied.includes('Q2 2025.txt · Line 3')&&copied.includes('Speaker unknown'),'copy exact quotes and sources')
@@ -100,18 +153,27 @@ addEventListener('load',async()=>{
       await find('#copyQuotes').onclick()
       verify(!find('#quoteText').hidden&&find('#quoteText').value===copied,'manual copy fallback')
       await visit(find('nav a'))
-      verify(find('#pages').innerText.includes('Q1 2025.txt'),'upload overview')
-      verify(find('#changes').innerText.includes('negative $5 million') && find('#topics').innerText.includes('Earlier 1'),'overview facts')
+      verify(find('#topics').innerText===initialTopics&&!find('#pages').innerText.includes('negative $5 million'),'selection does not change overview')
+      verify(find('#topics button').querySelectorAll('.trackBar').length===2,'topic frequency bars')
       await visit(find('#topics button'))
       verify(find('nav .current').textContent==='Transcript' &&
         document.querySelectorAll('#reader section p').length===2,'research search')
+      verify(document.activeElement===find('#pages h1')&&document.activeElement.getAttribute('aria-label').includes('revenue. Earlier call 1 match. Later call 1 match.'),'topic jump announces phrase and both counts')
       verify(find('#reader select').hidden,'unlabelled calls')
       verify(find('#pairHint').innerText.includes('Both lines selected'),'completed pair on return')
-      find('#research details').open=true
+      verify(find('#pairHint').innerText.includes('2 outside these results'),'topic change warns about both pins')
+      verify(!find('#research details').open,'research starts collapsed')
+      find('#research summary').click()
       find('#questions button:last-child').click()
-      verify(find('#pages input').value==='cash flow' && document.querySelectorAll('#reader mark').length===2,'suggested question')
+      verify(find('#pages h1').getAttribute('aria-label').includes('cash flow.'),'heading follows changed query')
+      verify(find('#findPanel input').value==='cash flow' && document.querySelectorAll('#reader mark').length===2,'suggested question')
       await visit(find('nav a:nth-child(2)'))
       verify(find('#pages').innerText.includes('Free cash flow was negative $5 million.'),'analysis source')
+      verify(find('#pages .citation').innerText.includes('Speaker unknown'),'source attribution')
+      find('#pages .citation + p + button').click()
+      verify(location.hash==='#view-transcript'&&document.activeElement.name==='Earlier call'&&
+        find('#reader mark').textContent==='Free cash flow was negative $5 million.','open exact line in context')
+      await visit(find('nav a:nth-child(2)'))
       await visit(find('#pages button'))
       verify(comparing()&&find('#preview').innerText.includes('negative $5 million'),'analysis to evidence')
       find('#reset').click()
@@ -133,6 +195,7 @@ addEventListener('load',async()=>{
         input.files=files.files
         await input.onchange()
       }
+      await visit(find('nav a[href="#view-compare"]'))
       verify(comparing(),'two valid calls')
       find('[type=search]').value='revenue'
       find('[type=search]').dispatchEvent(new Event('input'))
@@ -159,9 +222,29 @@ addEventListener('load',async()=>{
         find('[type=search]').value=value
         find('[type=search]').dispatchEvent(new Event('input'))
       }
+      await loadCall(panels[0],'timing.txt',[
+        'Sales grew 11%. Growth was slower than expected.',
+        'We expect Q3 sales growth of 10%.',
+        'Sales reached $3 million. We expect growth to slow.',
+        'Did sales grow as we expect?',
+        'Our previous guidance was 10%.',
+        'The year was 2020.',
+        'Constant currency sales growth of 12.4%.',
+        'We expect sales growth of 12.4%.',
+        'Automation drove a 40% reduction in delivery costs.'
+      ].join('\n'))
+      verify([...panels[0].querySelectorAll('p')].map(p=>p.querySelector('.timing')?.textContent).join('|')===
+        'Reported|Forecast · Q3|Reported + forecast||||Reported|Forecast|Reported','wording cues distinguish forecasts, results and ambiguous statements')
       await loadCall(panels[0],'unicode.txt','İstanbul [change].')
       searchFiles('[change]')
       verify(find('#reader mark').textContent==='[change]','literal Unicode highlight')
+      await loadCall(panels[0],'earlier.txt','Demand grew. Demand grew again.\nRevenue was flat.')
+      await loadCall(panels[1],'later.txt','Revenue grew.\nDemand fell.\nWe expect Q2 demand to recover.\nDemand remained uneven.')
+      await visit(find('nav a'))
+      verify(find('#topics button').getAttribute('aria-label').includes('Demand · Earlier 1 · Later 3')&&find('#topics b').textContent==='2 more','largest shift and one count per line')
+      find('#outlook button').click()
+      verify(main.dataset.view==='transcript'&&document.activeElement.name==='Later call'&&find('#reader mark').textContent==='We expect Q2 demand to recover.','outlook opens exact source')
+      await visit(find('nav a[href="#view-compare"]'))
       await loadCall(panels[0],'one.md',speakerLines.join('\n'))
       await visit(find('nav a[href="#view-transcript"]'))
       const filter=find('#reader select')
@@ -176,7 +259,7 @@ addEventListener('load',async()=>{
         const filler='Coastal Rail freight shipments grew with seasonal demand. '.padEnd(99)+'\n'
         await loadCall(panel,'Q'+(i+1)+'.txt',filler.repeat(19998)+'CFO: full year\nOperating margin was '+(17+i)+'%.')
         searchFiles('')
-        verify(panel.querySelectorAll('p').length===10 && panel.textContent.includes('of 20000 lines'),'bounded results')
+        verify(panel.querySelectorAll('p').length===10 && panel.textContent.includes('Rows 1–10 of 20000 · Lines 1–10'),'bounded results')
         panel.querySelector('footer button:last-child').click()
         verify(panel.querySelector('p small').textContent==='Line 11','paging')
       }
@@ -186,12 +269,20 @@ addEventListener('load',async()=>{
         panels[1].querySelector('[aria-current] small').textContent==='Line 1','independent passage cursors cross pages')
       panels[0].querySelector('footer button').click()
       verify(panels[0].querySelector('[aria-current] small').textContent==='Line 10','previous match across pages')
+      panels[0].querySelector('[aria-current] input').click()
+      panels[0].querySelector('footer button:last-child').click()
+      const cursor=panels[0].querySelector('small[role=status]').textContent
+      verify(cursor.includes('Match 11 of 19998 · Line 11')&&cursor.includes('Selected · Line 10'),'current match and selection are independent')
       searchFiles('operating margin')
-      verify(document.documentElement.scrollWidth<=innerWidth,'file comparison overflow')
+      find('#carryover button:not([hidden])').click()
+      verify(document.documentElement.scrollWidth<=document.documentElement.clientWidth,'file comparison overflow')
+      const beforeLater=positionOf(panels[0])
       for(const panel of [...panels].reverse()){
         verify(!panel.querySelector('details'),'lean transcript')
         panel.querySelector('[type=radio]').click()
+        if(panel===panels[1])verify(Math.abs(positionOf(panels[0])-beforeLater)<1,'earlier result stays still after later pick')
       }
+      find('#preview summary').click()
       verify(find('#nearby').textContent==='Hide context' &&
         find('#preview').innerText.includes('CFO: full year'),'context visible by default')
       find('#nearby').click()
@@ -208,26 +299,106 @@ addEventListener('load',async()=>{
       const jumps=panels.map(panel=>panel.querySelector('.selected-line'))
       verify(jumps.every(button=>!button.hidden && button.textContent.includes('20000')),'hidden selections disclosed')
       jumps[0].click()
-      verify(find('#pages input').value==='' && jumps[0].hidden && !jumps[1].hidden &&
+      verify(find('#findPanel input').value==='' && jumps[0].hidden && !jumps[1].hidden &&
         document.activeElement===panels[0].querySelector('input:checked'),'jump clears excluding filter and focuses selection')
       jumps[1].click()
       verify(jumps.every(button=>button.hidden) && panels.every(panel=>
-        panel.querySelector('input:checked')?.parentElement.textContent==='Line 20000 · CFO'),'both selections retained')
+        panel.querySelector('input:checked')?.parentElement.textContent.startsWith('Line 20000 · CFO')&&
+        panel.querySelector('input:checked').parentElement.querySelector('.timing')?.textContent==='Reported'),'both selections retained with reported labels')
       await visit(find('nav a[href="#view-compare"]'))
       const NativeBlob=Blob
       window.Blob=class extends NativeBlob{
         constructor(parts,options){super(parts,options);exported=parts.join('').replace(/^\uFEFF/,'')}
       }
-      HTMLAnchorElement.prototype.click=function(){verify(this.download==='earningstrace-comparison.tsv','download filename')}
+      let filename
+      HTMLAnchorElement.prototype.click=function(){filename=this.download}
       find('#download').click()
+      verify(find('#exportOptions').matches(':popover-open')&&!filename,'choose format before downloading')
+      find('#exportCsv').click()
+      verify(filename==='earningstrace-comparison.csv'&&exported.split('\r\n').join('|')===
+        '"Call","File","Line","Excerpt"|"Earlier call","Q1.txt","20000","Operating margin was 17%."|"Later call","Q2.txt","20000","Operating margin was 18%."','spreadsheet export')
+      verify(!find('#exportOptions').matches(':popover-open'),'export closes after selection')
+      find('#download').click()
+      find('#exportMd').click()
+      verify(find('#copyStatus').innerText.includes('Markdown export requested'),'accessible download feedback')
+      verify(filename==='earningstrace-comparison.md'&&exported.startsWith('# Earnings call comparison\n')&&
+        exported.includes('## Earlier call\n\n> Operating margin was 17%.')&&exported.includes('Q1.txt · Line 20000')&&
+        exported.includes('## Later call\n\n> Operating margin was 18%.')&&exported.includes('Q2.txt · Line 20000')&&
+        !exported.includes('full year'),'Markdown quotes and citations only')
+      find('#ai summary').click()
+      find('#downloadTsv').click()
+      verify(filename==='earningstrace-comparison.tsv','terminal download filename')
       verify(exported.split('\r\n').slice(1).join('|')===
         'Earlier call\tQ1.txt\t20000\tOperating margin was 17%.|Later call\tQ2.txt\t20000\tOperating margin was 18%.','export evidence')
+      find('#preview .adjustQuote').click()
+      const range=find('#rangeText')
+      verify(range.readOnly&&range.value==='Operating margin was 17%.','select original text only')
+      find('#extendUp').click()
+      find('#applyRange').click()
+      verify(find('#preview .passage').textContent==='CFO: full year\nOperating margin was 17%.','extend to prior line')
+      panels[0].querySelector('input:checked').click()
+      verify(find('#preview .passage').textContent==='CFO: full year\nOperating margin was 17%.','reselect keeps the full passage')
+      find('#download').click()
+      const shortcuts=find('#exportRanges').querySelectorAll('button')
+      verify(shortcuts.length===2&&shortcuts[0].innerText.includes('Lines 19999–20000')&&shortcuts[1].innerText.includes('Line 20000'),'both export ranges visible')
+      shortcuts[1].click()
+      verify(document.activeElement===find('#exportQuotes>div:last-child small'),'jump to later citation')
+      shortcuts[0].click()
+      verify(document.activeElement===find('#exportQuotes small'),'jump back to earlier citation')
+      verify(find('#exportQuotes p').textContent==='CFO: full year\nOperating margin was 17%.','export preview includes extension')
+      find('#exportMd').click()
+      verify(exported.includes('> CFO: full year\n> Operating margin was 17%.')&&exported.includes('Lines 19999–20000'),'range in Markdown')
+      find('#preview .adjustQuote').click()
+      range.setSelectionRange(range.value.indexOf('margin'),range.value.length)
+      find('#applyRange').click()
+      panels[0].querySelector('input:checked').click()
+      find('#download').click()
+      verify(find('#exportQuotes p').textContent==='margin was 17%.','trim within one line')
+      find('#exportCsv').click()
+      verify(exported.includes('"20000","margin was 17%."')&&exported.includes('Operating margin was 18%.'),'trim keeps other excerpt intact')
+      panels[0].querySelector('input:not(:checked)').click()
+      verify(find('#preview .passage').textContent.includes('Coastal Rail'),'different line replaces the excerpt')
       await loadCall(panels[0],'empty.txt','')
       verify(!find('#download').disabled && panels[0].querySelector('p') &&
         find('#files [role=status]').textContent.includes('Previous file kept'),'keep evidence on failed replacement')
+      const demoSource='https://www.microsoft.com/en-us/investor/events/fy-2025/earnings-fy-2025-q1'
+      await loadCall(panels[1],'demo.md','Microsoft FY2025 Q1\nSource: '+demoSource+'\nCFO: Sales grew.')
+      searchFiles('Sales grew')
+      panels[1].querySelector('input[type=radio]').click()
+      await find('#copyQuotes').onclick()
+      const single=find('#quoteText').value
+      verify(single.includes('Later call · Call period Q1 FY2025 · demo.md · Line 3')&&
+        single.includes('Speaker (inferred) · CFO')&&single.endsWith(demoSource)&&!single.includes('Earlier call'),'single source citation')
+      await loadCall(panels[1],'unknown.txt','Microsoft FY2025 Q2\nSource: '+demoSource+'\nCFO: Sales grew.')
+      searchFiles('Sales grew')
+      panels[1].querySelector('input[type=radio]').click()
+      await find('#copyQuotes').onclick()
+      const unknown=find('#quoteText').value
+      verify(unknown.includes('unknown.txt · Line 3')&&!unknown.includes('Call period')&&!unknown.includes('microsoft.com'),'mismatched demo header has no source or inferred period')
+      const ticker='ZX'+innerWidth.toString(36).toUpperCase()
+      const year=2026+innerWidth%11
+      for(const [issuer,markdown] of [['Westmere Transit','Westmere Transit'],['Kestrel & Pine','Kestrel \\& Pine'],[ticker,ticker]]){
+        for(const [i,amount] of [17,18].entries()){
+          const period='Q'+(i+1)+' FY'+year
+          const filename=issuer+' '+period+'.txt'
+          verify(suggestLabels(filename).join('|')===issuer+'|'+period,'issuer and fiscal period from filename')
+          await loadCall(panels[i],filename,issuer+'\nOperating margin was '+amount+'%.')
+        }
+        searchFiles('Operating margin')
+        for(const panel of panels.slice(0,2))panel.querySelector('input[type=radio]').click()
+        find('#download').click()
+        find('#exportMd').click()
+        verify(exported.includes('> Operating margin was 17%.')&&exported.includes('> Operating margin was 18%.')&&
+          exported.includes(markdown+' Q1 FY'+year+'.txt')&&exported.includes(markdown+' Q2 FY'+year+'.txt')&&
+          exported.match(/Line 2\b/g)?.length===2&&!exported.includes('microsoft.com'),'independent transcript citations for '+issuer)
+      }
     }
-    document.body.textContent='PASS'
-  }catch(e){document.body.textContent='FAIL '+e}
+    if(parent!==window)parent.postMessage('PASS '+innerWidth,'*')
+    else document.body.textContent='PASS'
+  }catch(e){
+    if(parent!==window)parent.postMessage('FAIL '+e,'*')
+    else document.body.textContent='FAIL '+e
+  }
 })
 """
 
@@ -239,11 +410,18 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         '--user-data-dir='+str(temp/'profile'),'--virtual-time-budget=3000','--dump-dom',
         (temp/'web/index.html').as_uri()],capture_output=True,timeout=60,check=True)
     assert b'id="files"' in entry.stdout and b'Orchard Ferry' not in entry.stdout, 'entry opens empty reader'
-    for name,width in [('import',1280),('import',390)]:
+    for name,width in [('import',1280),('import',1024),('import',768),('import',390),('import',320)]:
         path=temp/'web'/(name+'.html')
         path.write_text((root/'web'/path.name).read_text(encoding='utf8')+'<script>'+script+'</script>',encoding='utf8')
+        expected='PASS'
+        if width<500:
+            # Desktop Chrome may clamp a requested window to a wider minimum.
+            path=temp/'web'/'viewport.html'
+            path.write_text('<script>onmessage=e=>document.body.textContent=e.data</script>'
+                            f'<iframe width="{width}" height="780" src="import.html#overview"></iframe>')
+            expected=f'PASS {width}'
         result=subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
             '--user-data-dir='+str(temp/'profile'),f'--window-size={width},900','--virtual-time-budget=30000','--dump-dom',
             path.as_uri()+'#overview'],capture_output=True,timeout=90,check=True)
-        assert b'>PASS</body>' in result.stdout,result.stdout[-240:]
+        assert f'>{expected}</body>'.encode() in result.stdout,result.stdout[-240:]
         print(name,width,'passed')

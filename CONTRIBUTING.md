@@ -4,4 +4,6 @@ To report a problem, include your browser, operating system, how you opened the 
 
 For a code change, start from a branch of `main`. Add a small regression case in `tests/` and run the [local checks](docs/development.md). They use temporary browser profiles and simulated AI responses. No provider account is required.
 
+Adding a company should require only transcript files. Keep company names, tickers and fiscal calendars out of general search, comparison and citation logic. The Microsoft demo owns its source links. For a new parsing rule, show that it also works with an unrelated issuer and preserves the original quote and line number.
+
 Describe the user-visible change and the checks you ran in your pull request. For interface changes, include desktop and narrow-screen screenshots without personal data. If you add a file, review the public file list in `.githooks/pre-commit` and update it in the same pull request.

@@ -37,20 +37,59 @@ window.onload=async()=>{
       check(!copies.children.length,'fresh library')
       await setFile(uploads[0],new File(['CEO: Demand rose.\nSales increased.'],'ACE Q1 2025.txt'))
       await setFile(uploads[1],new File(['CFO: Demand fell.'],'ACE Q2 2025.md'))
+      history.replaceState(null,'','#view-compare')
+      showPage()
       query.value='demand'
       query.dispatchEvent(new Event('input'))
       for(const row of document.querySelectorAll('#reader input[type=radio]'))row.click()
+      annotations.open=true
+      const period=annotations.querySelector('input'),memo=annotations.querySelector('textarea')
+      period.value='Q2 2025'
+      memo.value='Check the horizon'
+      memo.dispatchEvent(new Event('input',{bubbles:true}))
+      let clipboard=''
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{clipboard=text}}})
+      await copyNotes.onclick()
+      check(clipboard.includes('Forecast period (analyst) · Q2 2025')&&clipboard.includes('Analyst note · Check the horizon'),'explicit copy')
+      await copyQuotes.onclick()
+      check(!clipboard.includes('Check the horizon')&&!clipboard.includes('Forecast period'),'ordinary copy private')
       check((await deviceRequest('list')).keys.length===0,'implicit save')
+      await reset()
+      check(!undoReset.hidden,'undo available')
+      await undoReset.onclick()
+      check(query.value==='demand'&&pair.size===2&&pair.get(labels[1]).line==='CFO: Demand fell.','undo restores search and pins')
+      check(!(await storage('getAllKeys')).length&&!(await deviceRequest('list')).keys.length,'undo stays in memory')
       saveWhere.value='browser'
       await save('Browser copy')
-      await reset()
+      check(!openSaved.hidden,'saved work discoverable')
+      await openSaved.onclick()
+      check(document.activeElement===filterCopies&&!library.hidden,'saved search focused')
       await copies.querySelector('button').onclick()
       check(pair.size===2,'browser reopen')
+      check(annotations.querySelector('textarea').value==='Check the horizon','browser notes')
       saveWhere.value='device'
       await save('First pair')
       await reset()
       check(copies.children.length===2,'both stores')
       check((await storage('getAllKeys')).length===1,'original retained')
+      await undoReset.onclick()
+      query.value='demands'
+      query.dispatchEvent(new Event('input'))
+      for(const button of document.querySelectorAll('#reader .broaden'))await button.onclick()
+      const related=document.querySelectorAll('#reader input[type=radio]')
+      check(related.length===2,'one related result per call')
+      for(const row of related)row.click()
+      saveWhere.value='browser'
+      await save('Related pair')
+      await reset()
+      const savedPair=[...copies.children].find(row=>row.innerText.includes('Related pair'))
+      await savedPair.querySelector('button').onclick()
+      history.replaceState(null,'','#view-compare')
+      showPage()
+      check(query.value==='demands'&&document.querySelectorAll('#reader input:checked').length===2,'both related selections restored')
+      check(!document.querySelector('#carryover').innerText&&!download.disabled,'restored related pair needs no clearing or rerun')
+      await copyQuotes.onclick()
+      check(clipboard.includes('CEO: Demand rose.')&&clipboard.includes('CFO: Demand fell.'),'restored quotes retain original wording')
     }else{
       check(copies.children.length===1&&copies.innerText.includes('First pair'),'restart')
       check(!document.querySelector('#reuse').hidden,'reuse available')
@@ -69,6 +108,15 @@ window.onload=async()=>{
       filterCopies.oninput()
       await copies.lastChild.firstChild.onclick()
       check(pair.size===2&&pair.get(labels[0]).line==='CEO: Demand rose.'&&query.value==='demand','restore selections')
+      check(location.hash==='#view-overview'&&main.dataset.view==='overview','saved Compare opens on Overview')
+      const resume=document.querySelector('#resume')
+      check(document.activeElement===pages.querySelector('h1')&&resume.innerText.includes('Earlier call · Line 1 / Later call · Line 1'),'resume link and focus after restore')
+      const resumed=new Promise(resolve=>window.addEventListener('hashchange',resolve,{once:true}))
+      resume.click()
+      await resumed
+      check(location.hash==='#view-compare'&&!saveStatus.textContent&&document.activeElement.id==='title','resume clears confirmation and focuses Compare')
+      check(!document.querySelector('#evidence details[open]')&&!download.disabled,'restore collapsed with export available')
+      check(annotations.querySelector('input').value==='Q2 2025'&&annotations.querySelector('textarea').value==='Check the horizon','device notes')
       check(!consent.checked&&!qaConsent.checked,'no consent restored')
       const left=document.querySelector('#reader section')
       const more=left.querySelector('.broaden')
@@ -76,21 +124,45 @@ window.onload=async()=>{
       find('sales increases')
       check(!more.hidden&&left.innerText.includes('No literal match'),'empty search')
       more.focus()
-      await more.onclick()
+      for(let i=0;i<60&&!left.innerText.includes('Related results');i++)await new Promise(resolve=>setTimeout(resolve,50))
+      check(left.innerText.includes('Related results'),'automatic local search')
       check(document.activeElement===more,'lost keyboard focus')
       check(left.innerText.includes('Sales increased.')&&pair.size===2&&pair.get(labels[0]).number===1,'broader result kept pins')
       left.querySelector('input[type=radio]').click()
       check(pair.get(labels[0]).number===2&&pair.get(labels[1]).number===1,'select original line')
+      check(!annotations.querySelector('textarea').value,'note stays with original line')
+      await reset()
+      await undoReset.onclick()
+      check(location.hash==='#view-compare'&&pages.hidden,'undo returns to active tab')
+      check(left.querySelector('input:checked')&&left.innerText.includes('Sales increased.'),'broader pin visible after undo')
+      history.replaceState(null,'','#view-analysis')
+      showPage()
+      document.querySelector('#pages article button').click()
+      history.replaceState(null,'','#view-compare')
+      showPage()
+      check(query.value==='sales increases'&&left.querySelector('input:checked'),'context preserves broader match')
+      const outside=document.querySelector('#evidence .outside:not([hidden])')
+      check(outside?.innerText.includes('Later call')&&outside.innerText.includes('Line 1'),'carryover beside export')
+      check(document.querySelector('#carryover').innerText===outside.innerText,'only stale selection visible')
+      outside.click()
+      check(!document.querySelector('#carryover').innerText,'no stale warning after clearing')
+      check(download.disabled&&pair.size===1&&pair.has(labels[0])&&!copyQuotes.disabled,'remove only stale pin')
       await more.onclick()
       check(!left.querySelector('input[type=radio]')&&!left.querySelector('.selected-line').hidden,'hidden selection')
-      find('sales increases hourly fee')
+      find('sales guidance per GPU hour')
       await more.onclick()
-      check(left.innerText.includes('Missing terms')&&left.innerText.includes('hourly, fee')&&!left.innerText.includes('increases, hourly'),'missing terms')
+      const weak=left.querySelector('details')
+      check(weak&&!weak.open&&weak.innerText.includes('Weak matches')&&!left.innerText.includes('Sales increased.'),'weak results collapsed')
+      weak.querySelector('summary').click()
+      check(left.innerText.includes('Sales increased.')&&left.innerText.includes('Missing terms'),'weak results available on demand')
+      find('sales increases hourly')
+      await more.onclick()
+      check(left.innerText.includes('Missing terms')&&left.innerText.includes('hourly')&&!left.innerText.includes('increases, hourly'),'missing terms')
       await more.onclick()
       const stale=more.onclick()
       find('demand')
       await stale
-      check(!left.innerText.includes('Sales increased.')&&left.innerText.includes('Matching line 1 of 1'),'stale result')
+      check(!left.innerText.includes('Sales increased.')&&left.innerText.includes('Match 1 of 1 · Line '),'stale result')
       await more.onclick()
       check(left.innerText.includes('No additional keyword matches')&&left.querySelectorAll('input[type=radio]').length===1,'exclude literal')
       find('')
@@ -100,6 +172,7 @@ window.onload=async()=>{
       check(copies.children.length===1&&(await deviceRequest('list')).sources.length===2,'delete safely')
       await copies.firstChild.firstChild.onclick()
       check(reports.get(labels[0]).file==='ACE Q2 2025.md','shared source survived')
+      check(main.dataset.view==='overview'&&!pair.size,'saved Overview reopens without a selection')
       check(model.value==='example-a'&&!reviewer.value&&document.querySelector('#retryOption').hidden,'new provider after restart')
       mode.value='ai'
       await mode.onchange()
@@ -145,7 +218,9 @@ def run(root,step):
             port=server.server_port
             client=HTTPConnection('127.0.0.1',port)
             client.request('POST','/workspace','{"action":"list"}',{'Content-Type':'application/json','Origin':'https://example.org'})
-            assert client.getresponse().status==403
+            with client.getresponse() as response:
+                assert response.status==403
+                response.read()
             client.close()
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
                 with subprocess.Popen([chrome,'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
@@ -160,6 +235,23 @@ def run(root,step):
             server.shutdown()
 
 
+weak_lines=['Next to segment guidance.','150 million hours of gaming.','Revenue per user rose.','Azure annual guidance.']
+weak_hits=analysis.broader_lines(dict(lines=weak_lines,phrase='Azure guidance per GPU hour',exclude=[]))
+assert {r['index'] for r in weak_hits}=={0,1,3} and all(r['weak'] for r in weak_hits)
+mixed=analysis.broader_lines(dict(lines=weak_lines*5+['GPU pricing for Azure by the hour.'],phrase='Azure guidance per GPU hour',exclude=[]))
+assert len(mixed)==5 and mixed[0]['index']==20 and not mixed[0].get('weak')
+forecasts=['Cloud growth guidance for the segment included storage.']*6+[
+    'In storage, we expect Q3 revenue growth of 8% in constant currency.']
+assert analysis.broader_lines(dict(lines=forecasts,phrase='storage growth guidance',exclude=[]))[0]==dict(index=6,missing=['guidance'])
+currency=['Storage bookings grew in constant currency.']*6+[
+    'In storage, we expect Q3 revenue growth to be between 10% and 11% in constant currency.']
+assert analysis.broader_lines(dict(lines=currency,phrase='storage growth in constant currency',exclude=[]))[0]['index']==6
+short=['Storage contracts grew. We expect strong demand.']*6+[
+    'In storage, we expect Q3 revenue growth to be between 10% and 11% in constant currency.']
+for term in ('guidance','outlook','forecast'):
+    assert analysis.broader_lines(dict(lines=short,phrase='storage '+term,exclude=[]))[0]==dict(index=6,missing=[term])
+short_currency=['Cloud sales rose in constant currency. We invested in new products across the portfolio with a focus on data management and storage.']*6+[currency[-1]]
+assert analysis.broader_lines(dict(lines=short_currency,phrase='storage constant currency',exclude=[]))[0]['index']==6
 assert analysis.broader_lines(dict(lines=['Cats']*8,phrase='cat',exclude=[0]))==[
     dict(index=i,missing=[]) for i in range(1,6)]
 with tempfile.TemporaryDirectory() as folder:

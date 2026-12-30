@@ -2,17 +2,125 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Compare files · EarningsTrace</title>
+<title>Open calls · EarningsTrace</title>
 <link rel="stylesheet" href="style.css">
 <style>
-body{overflow:auto;height:auto;min-height:100dvh}
+body{overflow:auto;height:auto;min-height:100dvh;font-variant-numeric:tabular-nums;--gold:#f3cc92;--focus:#ffe39f}
+body:not(.light){--bg:#0b0d12;--surface:#15181f;--raised:#1c2029;--rule:#333a48;--fg:#f3f4fa;--text:#d3d9e7;--muted:#bbc4d3;--accent:#b5baff;--wash:#252c44;--edge:#78849d;--panel:#1c2029}
+body.light{--gold:#86520a;--focus:#203eaa;--edge:#748099}
+body :is(a,button,input,summary,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+#skip:not(:focus){position:absolute;width:1px;height:1px;clip-path:inset(50%);padding:0;overflow:hidden}
+#skip:focus{position:fixed;top:8px;left:8px;z-index:10;background:var(--surface)}
+header{height:auto;min-height:56px;flex-wrap:wrap;gap:12px 4%;padding-inline:max(3%,(100% - 1360px)/2)}
+header .brand{gap:0;font-size:1.125rem}
+header .brand:before{content:"";width:21px;height:21px;margin-right:8px;background:linear-gradient(120deg,var(--accent),var(--green));clip-path:polygon(0 44%,22% 44%,22% 100%,0 100%,0 44%,39% 44%,39% 0,61% 0,61% 100%,39% 100%,39% 44%,78% 44%,78% 24%,100% 24%,100% 100%,78% 100%,78% 44%)}
+.brand span,nav a.current{color:var(--accent)}
+header nav{height:56px;gap:clamp(12px,2vw,32px)}
+header nav a{font-weight:600}
+header .end{gap:8px;flex-wrap:wrap}
+header .end button{font-weight:600}
+header #theme{border:0}
+#callBar{display:none}
+.ready #callBar,#callSummary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+#callSummary{flex:1;overflow-wrap:anywhere}
+#callSummary strong{font-size:1.5rem;letter-spacing:-.03em}
+#callSummary span{padding:4px 10px;color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,var(--surface));border-radius:6px;font-weight:600}
+.ready #toggleFiles{display:flex}
+.ready #callBar:has([aria-expanded=false])+#files{display:none}
+.ready #callTools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:14px}
+.ready #callTools .strip{grid-area:1/2;padding:0}
+.ready #callTools :is(#files,#reuse){grid-column:1/-1}
+@media(max-width:850px){
+ .ready #callTools{display:block}
+ .ready #callTools .strip{margin-top:8px;justify-content:flex-end}
+ .ready #callTools #reset{margin-left:0}
+}
+#reviewPair:not([hidden]){display:inline-flex;background:var(--accent);color:var(--bg);font-weight:600}
+#reviewPair[hidden]{display:none}
+main.ready{width:min(94%,1360px)}
+main.ready .strip{flex-wrap:wrap;gap:10px}
+.ready .strip #reset{margin-left:auto}
+#callSummary strong,#callSummary span,.strip>*{min-width:0;max-width:100%}
+#preview .source-line button{font-size:.875rem;display:inline-flex;margin-left:8px;color:var(--ink);border:none;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+#preview>div>div,.sourcePair article,.answerPair>div,#reader section{background:linear-gradient(145deg,color-mix(in srgb,var(--ink) 9%,var(--surface)),var(--surface) 65%)}
+#evidence{container-type:inline-size}
+@media(min-width:1100px){
+ #workspace:has(#evidence:not(.single) #preview[open]){grid-template-columns:minmax(0,1fr) var(--right,63%)}
+}
+@container (min-width:610px){
+ #preview[open]>div:has(>div+div){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+ #preview[open]>div:has(>div+div)>div{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+}
+#preview .passage{border-left:3px solid var(--ink);padding-left:12px}
+#analysisTopics,#verifiedMetrics,.answerPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:14px;margin:16px 0}
+#verifiedMetrics>:is(h2,p,small){grid-column:1/-1}
+#pages #analysisTopics button,#pages #verifiedMetrics button,.answerPair>div{display:block;border:1px solid var(--rule);border-radius:10px;background:var(--surface);padding:16px}
+#pages #verifiedMetrics button{display:grid}
+#pages #analysisTopics button:hover,#pages #verifiedMetrics button:hover{border-color:var(--accent)}
+#analysisTopics small{display:block;margin-top:8px}
+#pages #analysisTopics button:after{display:none}
+#answers .answerPair>div{border-top:3px solid var(--ink)}
+#answers .answerPair button{color:var(--ink);width:auto;font-size:.875rem;min-height:40px;background:none;padding:6px 0;border:none;text-decoration:underline;text-underline-offset:3px}
+#answers .answerPair button:after{display:none}
+#answers .answerPair blockquote{border-color:var(--ink)}
+#answers article>strong{display:block;font-size:1.25rem}
+#answers .answerPair small{color:var(--ink)}
+#answers .answerPair p{margin:8px 0}
+#answers .answerPair>div{min-width:0}
+#answers .answerPair button:hover{background:var(--wash)}
+#verifiedMetrics h2{margin-bottom:0}
+#searchBar{padding:14px;border-radius:10px;background:var(--surface)}
+#searchBar input[type=search]{background:var(--bg);font-size:1rem;cursor:text}
+#reader section,#workspace>div:not(.grip),#research,#pages article{border-radius:12px}
+#workspace>div:not(.grip){border:1px solid var(--rule);background:var(--surface)}
+#reader section{border-top:3px solid var(--ink)}
+#reader section>strong{font-size:1rem}
+#reader section>small,#research small,#searchBar small,#pages small{font-size:.875rem}
+#reader footer{height:auto;padding-top:10px}
+#reader footer button{min-height:40px}
+#research,#reader section{overflow-wrap:anywhere}
+#workspace #title{font-size:1.375rem;line-height:1.3;margin:0 0 12px}
+#compareSearch #searchBar{padding:0}
+#workspace #metricMode{border-top:1px solid var(--rule);padding-top:12px;font-size:.9375rem}
+#workspace #selection{color:var(--muted)}
+#quoteJumps button{border-color:color-mix(in srgb,var(--ink) 50%,transparent)}
+#quoteJumps button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+@media(min-width:760px){
+ main[data-view=transcript] #searchBar:has(#findMode[aria-pressed=true]){display:flex;gap:16px;align-items:center;padding:10px 14px}
+ main[data-view=transcript] #findPanel{flex:1;min-width:0}
+ main[data-view=transcript] #searchBar:has(#findMode[aria-pressed=true]) #searchModes{margin:0}
+ main[data-view=transcript] #findPanel:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px}
+ main[data-view=transcript] #findScope{grid-area:1/2;margin:0}
+ main[data-view=transcript] #phraseHint{grid-column:1/-1}
+}
+#pages #outlook>div{margin-top:16px}
+#outlook>div>strong{color:var(--ink)}
+#outlook>div p{font-size:.875rem;color:var(--muted)}
+#outlook h2{color:var(--gold)}
+#topics{container-type:inline-size}
+#pages #topics>button:nth-of-type(-n+2):has(.trackBar){
+ background:linear-gradient(100deg,var(--wash),var(--surface));border-radius:8px;margin-bottom:6px
+}
+#pages #topics>button:has(.trackBar):hover{background:var(--wash);box-shadow:inset 3px 0 var(--accent)}
+#topics button em{font-weight:600;color:var(--ink)}
+#topics button span:has(.earlier){--ink:#b5baff}
+#topics button span:has(.later){--ink:#83e0c9}
+.light #topics button span:has(.earlier){--ink:#4d62a3}
+.light #topics button span:has(.later){--ink:#10786c}
+@container (max-width:440px){
+ #pages #topics>button:has(.trackBar){grid-template-columns:1fr auto}
+ #topics>button strong{grid-row:1}
+ #topics>button b{grid-area:1/2}
+ #topics>button>span{grid-column:1/-1}
+}
+
 main{width:min(1240px,94%);margin:40px auto}
 h1{font-size:28px}main>p{color:var(--muted);margin:6px 0 20px}
 input{width:100%;padding:12px;background:var(--surface);border:1px solid var(--rule);border-radius:6px}
 input:focus{outline:2px solid var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px;margin-top:18px}
 section{min-width:0;padding:20px;background:var(--surface);border-radius:5px;border:1px solid var(--rule)}
-section p{font:15px/1.5 Georgia;overflow-wrap:anywhere;margin:0}
+section p{font:1rem/1.65 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere;margin:0}
 section p label{display:block}
 section p small{display:inline-flex;align-items:center;margin:0 10px 0 0}
 section p label:hover{color:var(--accent)}
@@ -29,18 +137,42 @@ details div{overflow-wrap:anywhere;padding:6px 0}
 button{border:1px solid var(--edge);padding:6px 12px;border-radius:6px}
 button:disabled{opacity:.55;cursor:default}
 #download:enabled{background:var(--accent);color:var(--bg)}
+#exportOptions,#rangeEditor{width:min(640px,94vw);max-height:90dvh;overflow:auto;padding:20px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--fg);box-shadow:0 8px 24px #0004;overflow-wrap:anywhere}
+#exportOptions::backdrop,#rangeEditor::backdrop{background:#0009}
+#exportOptions h2,#rangeEditor h2{margin:0 0 6px;font-size:20px}
+#exportOptions small,#rangeEditor small{color:var(--muted);display:block;line-height:1.55}
+#exportOptions:popover-open{display:flex;flex-direction:column}
+#exportRanges{display:flex;gap:8px;margin-top:10px}
+#exportRanges button{display:block;flex:1;min-width:0;padding:6px;font-size:14px;color:var(--ink)}
+#exportRanges span{display:block;font-variant-numeric:tabular-nums}
+#exportQuotes{max-height:52dvh;min-height:6em;overflow:auto;margin:12px 0;border-block:1px solid var(--rule)}
+#exportQuotes small:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#exportQuotes>div{padding:12px 0}
+#exportQuotes p,#rangeSelection{font:17px/1.55 Georgia,serif;margin:8px 0;white-space:pre-wrap}
+#exportQuotes button,.adjustQuote{color:var(--accent);font-size:14px;margin:6px 0}
+#rangeText{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--edge);border-radius:6px;margin:10px 0;font:1rem/1.6 "Segoe UI",Arial,sans-serif;padding:12px;resize:vertical;max-height:35dvh;cursor:text}
+#rangeText::selection{background:var(--accent);color:var(--bg)}
+#rangeSelection{max-height:18dvh;overflow:auto}
+#applyRange,#exportOptions .controls button:not(:last-child){background:var(--accent);color:var(--bg)}
+#pages #developments .usePair{margin-top:12px;align-self:flex-start}
 section>div{max-height:56vh;overflow:auto;scrollbar-gutter:stable}
 #preview{overflow-wrap:anywhere}
-#preview>div>div{border-top:1px solid var(--rule);padding:14px 0;color:var(--muted)}
-#preview .passage{display:block;margin-top:8px;color:var(--fg);font:17px/1.6 Georgia,serif}
-#preview mark{cursor:text;background:var(--mark);color:var(--fg);border-bottom:1px solid var(--accent)}
-#preview .context{color:var(--muted);font:15px/1.5 Georgia,serif;margin:12px 0}
+#preview>div>div{border-radius:8px;border-top:2px solid var(--ink);padding:14px 12px;color:var(--muted)}
+#preview .passage{display:block;margin-top:8px;color:var(--fg);font:1rem/1.6 "Segoe UI",Arial,sans-serif}
+#preview mark,#pages article mark{cursor:text;background:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--fg);border-bottom:2px solid var(--ink)}
+#preview summary{margin-top:14px}
+#quoteJumps:not([hidden]){display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+#quoteJumps button{flex:1;min-width:110px;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+#preview .source-line{color:var(--ink);line-height:1.55;font-size:.875rem}
+#preview .context strong{display:block;font-size:.8125rem;color:var(--ink)}
+#preview .context{color:var(--muted);font:.9375rem/1.55 "Segoe UI",Arial,sans-serif;margin:12px 0}
 #preview.compact .context{display:none}
-#nearby[hidden]{display:none}
+#nearby[hidden],#viewQuote[hidden],#download:disabled{display:none}
+#evidence:has(#preview:not([open])) #nearby,#evidence.single #preview summary,#evidence.single:has(#preview:not([open])) :is(#annotations,#preview){display:none}
 #theme{border:0}
 #preview{scroll-margin-top:85px}
 @media(min-width:951px){
- #preview>div{max-height:36vh;overflow:auto}
+ #preview>div{max-height:38vh;overflow:auto}
  #preview .source-line{position:sticky;top:0;background:var(--surface);padding-bottom:6px}
  #preview>div:focus-visible{outline:2px solid var(--accent)}
 }
@@ -69,13 +201,27 @@ section p small{font:13px "Segoe UI",sans-serif}
 #analysis label{display:block;margin:12px 0}
 #analysis .controls:empty{display:none}
 #mode, #analysis select{background:var(--surface);border:1px solid var(--edge);padding:8px 12px;border-radius:6px;color:var(--fg)}
-#mode{margin:0 0 16px 10px}
+#mode{margin-left:10px}
+#workspace #metricMode{display:flex;align-items:center;flex-wrap:wrap;margin-top:12px;color:var(--text)}
+.viewHead{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:10px}
+#pages .viewHead h1{margin:0}
+#pages .viewHead p{margin:0;font-size:.9rem;color:var(--muted);flex:1 1 320px}
+#pages .viewHead button,.viewHead a{margin-left:auto;width:auto;max-width:100%;font-size:.9rem;line-height:1.45;min-height:40px;padding:8px 12px;border-radius:8px;background:var(--wash);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);overflow-wrap:anywhere}
+#pages .viewHead button:hover,.viewHead a:hover{border-color:var(--accent)}
+@media(max-width:650px){
+ #pages .viewHead button,.viewHead a{margin-left:0;min-height:44px}
+ #resume{justify-content:flex-start}
+}
+#resume:hover{text-decoration:underline}
+#searchBar #qaInfo{color:var(--gold);margin:0 0 12px}
+#findScope{display:block;margin-bottom:6px}
 #analysis select{display:block;margin-top:4px;width:100%;background:var(--bg)}
 #analysis .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
 #progress{white-space:pre-line}
 #analysis #findings p{max-width:none;margin:4px 0}
 main{display:block;max-width:960px;margin:clamp(26px,8vh,100px) auto}
-main.ready{max-width:1440px;margin:22px auto}
+main.ready{max-width:1360px;margin:16px auto}
+.ready .strip{padding-bottom:10px;gap:8px}
 .eyebrow{font:600 12px/1.5 "Segoe UI",sans-serif;letter-spacing:.13em;color:var(--muted)}
 h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
 #files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:26px 0}
@@ -90,24 +236,37 @@ h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
 .drop em{font-style:normal;color:var(--accent);border:1px solid var(--edge);border-radius:7px;padding:8px 16px;align-self:center}
 .drop.loaded{border-style:solid;border-color:var(--line)}
 #startActions,.strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#startActions:has(#hint:empty){display:none}
 #startActions{border-top:1px solid var(--rule);padding-top:20px;justify-content:space-between}
 #reset[hidden]{display:none}
 .ready :is(#intro,#startActions,#privacy),main:not(.ready) :is(#workspace,#reader){display:none}
 .ready #files{margin:0 0 12px;gap:10px}
 .ready .drop{border:1px solid var(--rule);background:var(--bg);flex-direction:row;align-items:center;padding:9px 13px;gap:10px}
-.ready .drop :is(small,em){display:none}
+.ready .drop em,.ready .drop small:empty{display:none}
 .ready .drop span{margin:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:14px}
 .ready .drop strong{font-size:13px;white-space:nowrap}
 .ready .drop:after{content:'Replace';margin-left:auto;color:var(--muted)}
 #reset{margin-left:auto}
 #workspace{display:grid;position:relative;grid-template-columns:minmax(0,1fr) var(--right,42%);gap:20px;align-items:start}
-#workspace>div:not(.grip){min-width:0;border-top:1px solid var(--rule);padding:20px}
+#workspace>div:not(.grip){min-width:0;padding:16px}
 #workspace .grip{right:calc(100% + 4px)}
-#title:focus{outline:none}
-#workspace h2{font-size:23px;letter-spacing:-.03em;margin:6px 0 18px}
+
+#workspace h2{font-size:21px;letter-spacing:-.03em;margin:0 0 10px}
+#workspace #selection{display:block;margin-bottom:3px;font-size:12px;letter-spacing:.06em}
+#evidence .controls{margin-top:0}
+#evidence details:not([hidden])>summary{font-size:14px;margin:0;padding:5px 0}
+#evidence #preview>summary{color:var(--accent)}
+#evidence:has(#download:enabled) .controls{margin-bottom:8px}
 #evidence{position:sticky;top:10px;background:var(--surface);border-left:1px solid var(--rule)}
 #preview summary:focus:not(:focus-visible){outline:none}
-#selection:empty{display:none}
+#carryover button{white-space:normal;margin:4px 0;border-color:var(--accent);text-align:left}
+#carryover button[hidden]{display:none}
+#annotations fieldset{min-width:0;padding:12px;border:1px solid var(--rule);border-radius:6px;margin:12px 0}
+#annotations legend{color:var(--ink);padding:0 5px}
+#annotations :is(input,textarea){display:block;margin:4px 0 10px;background:var(--bg);border:1px solid var(--edge);padding:8px;border-radius:5px;font:inherit;color:var(--fg);width:100%}
+#annotations textarea{resize:vertical}
+#annotations small{display:block;color:var(--muted);margin:8px 0}
+#pages article .comment{font:inherit;white-space:pre-wrap;color:var(--text);border-left:2px solid var(--ink);padding-left:12px;margin:8px 0 12px}
 #workspace{font-size:15px}
 #connected:has(#findings button) details:not([open])~:is(#transfer,#estimate){display:none}
 #progress,#transfer{color:var(--text)}
@@ -121,13 +280,24 @@ h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
 #reading{position:relative}
 #research,#reading .grip,section select{display:none}
 [data-view=transcript] #research{display:block;background:var(--surface);padding:16px;border:1px solid var(--rule);margin-top:16px;min-width:0}
-#qa{border-block:1px solid var(--rule);margin:12px 0;padding:12px 0}
-#research #qa summary{font-size:15px;color:var(--accent)}
+#searchBar{min-width:0;overflow-wrap:anywhere}
+#searchModes{display:inline-flex;gap:3px;padding:3px;margin-bottom:10px;background:var(--surface);border:1px solid var(--edge);border-radius:9px}
+#searchModes button{font-weight:600;border:0;color:var(--muted)}
+#searchModes [aria-pressed=true]{color:var(--accent);background:var(--wash)}
+#searchBar small{color:var(--muted)}
+#qa{max-width:780px}
+#qa :is(textarea,select){cursor:auto}
+#qa [hidden],#searchBar [hidden]{display:none}
+#qaStatus{margin:10px 0}
+#qa label,#qa small,#answers small{display:block;margin:8px 0}
+#answers blockquote{border-left:2px solid var(--accent);padding-left:12px}
+.timing{display:inline-block;font:600 .8125rem/1.5 "Segoe UI",sans-serif;margin-left:6px;color:var(--ink,var(--text));background:color-mix(in srgb,currentColor 11%,transparent);padding:2px 7px;border-radius:5px}
+.timing.forecast,#devResults .timing.forecast{color:var(--gold)}
 #qa textarea,#qa select{display:block;width:100%;margin:6px 0 12px;background:var(--bg);color:var(--fg);font:inherit;border:1px solid var(--edge);border-radius:5px;padding:8px}
 #qa input{width:auto}
 #qa button{background:var(--wash);color:var(--accent);margin:8px 0}
 #answers article{border-top:1px solid var(--rule);padding:12px 0;overflow-wrap:anywhere}
-#answers blockquote{font:16px/1.5 Georgia,serif;margin:6px 0;color:var(--text)}
+#answers blockquote{font:1rem/1.55 "Segoe UI",Arial,sans-serif;margin:6px 0;color:var(--text)}
 #research summary{font-size:17px;color:var(--fg);font-weight:600}
 #research small{display:block;margin:8px 0}
 #questions button{display:block;text-align:left;padding:12px 0;border:none;border-radius:0;border-top:1px solid var(--rule);width:100%;color:var(--text)}
@@ -144,16 +314,43 @@ h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
 #reader .selected-line[hidden]{display:none}
 #reader .broaden{margin-top:10px;color:var(--accent)}
 #reader .broaden[hidden]{display:none}
+#reader .weak summary{padding:12px 0;color:var(--accent)}
+#reader .weak>div{border-top:1px solid var(--rule);padding:12px 8px}
 #reader .missing{display:block;color:var(--fg);margin-bottom:6px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.ready #workspace{animation:arrive .22s ease-out}@keyframes arrive{from{opacity:0;transform:translateY(8px)}}}
-@media(max-width:950px){#workspace{grid-template-columns:1fr}#workspace .grip{display:none}#evidence{position:static}}
-@media(max-width:650px){#files{grid-template-columns:1fr;gap:12px;margin:16px 0}.drop{padding:14px;gap:8px}.drop span{margin:0}.ready .drop strong{font-size:0;gap:0}.ready .drop b{font-size:13px}#workspace>div:not(.grip){padding:12px}}
+#jumpResults,#toggleFiles,#undoReset[hidden],#openSaved[hidden]{display:none}
+#openSaved,#undoReset{color:var(--accent)}
+#pages .citation{overflow-wrap:anywhere;color:var(--muted);font-size:14px;line-height:1.6}
+#pages .citation a{display:inline;color:var(--accent);padding:0}
+@media(max-width:950px){
+ #workspace{grid-template-columns:minmax(0,1fr)}
+ #workspace .grip{display:none}
+ #evidence{position:static}
+ #jumpResults{display:block;margin-top:8px;color:var(--accent)}
+}
+@media(max-width:650px){
+ main.ready{margin:8px auto}
+ .ready #toggleFiles{min-height:42px;color:var(--text);background:var(--surface)}
+ #toggleFiles:after{content:'▾'}
+ #toggleFiles[aria-expanded=true]:after{content:'▴'}
+
+ .ready .strip{gap:6px;font-size:13px}
+ .ready .strip button,.ready #mode{padding:6px 8px}
+ .ready #mode{margin-left:6px}
+ #files{grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
+ .drop{min-width:0;padding:14px;gap:8px}
+ .drop span{margin:0}
+ .ready .drop strong{font-size:0;gap:0}
+ .ready .drop b{font-size:13px}
+ .ready .drop span{min-width:0;white-space:normal;text-align:left}
+ #workspace>div:not(.grip){padding:12px}
+}
 header{justify-content:flex-start}
-nav[hidden],#pages[hidden],main[data-view] #workspace,main[data-view] .strip label,
+nav[hidden],#pages[hidden],main[data-view] #workspace,
 main[data-view]:not([data-view=transcript]) #reader{display:none}
-#pages{max-width:960px;margin:auto;padding:12px 0 24px}
-#pages h1{font-size:30px;margin:8px 0}
-#pages h1:focus{outline:none}
+#pages{max-width:960px;margin:auto;padding:4px 0 16px}
+#pages h1{font-size:1.5rem;margin:0 0 10px}
+
 main[data-view=transcript] #pages{max-width:none;padding-bottom:0}
 #reader p label{font-weight:400}
 @media(min-width:1100px){
@@ -166,23 +363,113 @@ main[data-view=transcript] #pages{max-width:none;padding-bottom:0}
 #pages button:hover{background:var(--wash)}
 #pages button:disabled:after{content:none}
 #pages input{cursor:text}
-main[data-view=overview] #pages{max-width:none}
-#overviewGrid{display:grid;position:relative;grid-template-columns:var(--left,21%) minmax(0,1fr) var(--right,25%);margin-top:20px;border-block:1px solid var(--rule)}
+#developments{margin-top:14px;overflow-wrap:anywhere}
+#developments summary{color:var(--accent)}
+#developments input{width:auto}
+#developments select{max-width:100%}
+#pages #developments button{width:auto;font-size:14px;padding:7px 12px;border:1px solid var(--edge);border-radius:6px;color:var(--accent)}
+#pages #developments button:after{content:none}
+#pages #developments article{border:1px solid var(--rule);padding:14px 18px;margin-top:10px;line-height:1.5}
+#developments h2{font-size:18px;margin:0 0 4px}
+#devResults h3{font:inherit;font-weight:700;letter-spacing:normal;text-transform:none;color:inherit;padding:0;border:0}
+#developments :is(summary,h2,#devStatus,button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#developments .paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:none;margin:8px 0 0;padding:0}
+#developments blockquote{margin:8px 0;line-height:1.55}
+#developments small{display:block;color:var(--muted)}
+@media(max-width:650px){#developments .paired{grid-template-columns:1fr}}
+main[data-view=overview] #pages,main[data-view=analysis] #pages{max-width:none}
+#overviewGrid{display:grid;position:relative;grid-template-columns:var(--left,21%) minmax(0,1fr) var(--right,25%);margin-top:14px}
 #overviewGrid>div:not(.grip){min-width:0;padding:20px;background:var(--surface);overflow-wrap:anywhere}
-#overviewGrid>div#changes{background:var(--bg);border-inline:1px solid var(--rule)}
+@media(min-width:951px){#scopeFiles{grid-column:1;grid-row:1} #topics{grid-column:2;grid-row:1} #outlook{grid-column:3;grid-row:1}}
 #overviewGrid h2{font-size:17px;margin:0 0 12px}
 #pages #overviewGrid button{background:transparent;padding:14px 4px;font-size:15px}
 #pages #overviewGrid button:hover{background:var(--wash)}
 #pages #overviewGrid small{display:block;margin-top:6px;font-size:13px}
-#pages #changes button strong{display:block;color:var(--accent)}
+:is(.earlier,.drop:first-child,#reader section:first-child){--ink:#b5baff}
+:is(.later,.drop:last-child,#reader section:last-child){--ink:#83e0c9}
+.light :is(.earlier,.drop:first-child,#reader section:first-child){--ink:#4d62a3}
+.light :is(.later,.drop:last-child,#reader section:last-child){--ink:#10786c}
+.drop b{color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,var(--bg))}
+main:not([data-view]) #reader section{padding:16px 18px;border-top:2px solid var(--ink)}
+#reader section>strong{color:var(--ink);font-size:15px}
+#reader section>small[role=status]{margin:6px 0 10px;line-height:1.55}
+#reader .sourcePosition{display:block;min-height:1lh;color:var(--ink);font-weight:600}
+#reader section p small{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 0 7px;font:500 13px/1.6 "Segoe UI",sans-serif;color:var(--text)}
+#reader section p small:has(:checked):after{content:'Selected';margin-left:auto;color:var(--ink);font-weight:600}
+#reader section p label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
+#reader section p .timing{margin-left:3px}
+#devResults .timing{margin-left:8px;color:var(--muted)}
+#devResults .timing.reported{color:var(--ink)}
+#reader section>div>div:has(input:checked){box-shadow:inset 3px 0 var(--ink);background:color-mix(in srgb,var(--ink) 9%,var(--surface))}
+#reader section input[type=radio]{accent-color:var(--ink);width:16px;height:16px;margin:0 3px 0 0}
+#reader section p{line-height:1.65;font-size:1rem}
+[data-view=transcript] #reader section p{font-size:1rem;line-height:1.68}
+#reader section mark{background:color-mix(in srgb,var(--ink) 22%,var(--bg));border-bottom:1px solid var(--ink)}
+.trackBar{position:relative;display:block;height:6px;background:var(--rule);border-radius:2px;overflow:hidden}
+.trackBar:before,.trackBar:after{content:'';position:absolute;inset-block:0}
+.trackBar:before{left:var(--from);width:var(--size);background:var(--ink)}
+.trackBar:after{left:clamp(0px,var(--zero),100% - 1px);width:1px;background:var(--muted)}
+#findings .trackBar{margin-top:6px;height:4px}
+#topics{font-variant-numeric:tabular-nums}
+#topics>small:first-of-type{margin-bottom:16px}
+#pages #topics>button:has(.trackBar){display:grid;grid-template-columns:25% minmax(0,1fr) 92px;gap:4px 12px;padding:11px 8px}
+#topics button strong{grid-row:1/3;font-weight:500}
+#topics button>span{grid-column:2;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:6px;font-size:13px;color:var(--text)}
+#topics button em{grid-column:3;text-align:right;font-style:normal}
+#topics .trackBar{grid-area:1/2;height:7px}
+#topics button b{grid-area:1/3/3/4;text-align:right;font-size:14px;font-weight:600}
+#topics button:has(.trackBar):after,#outlook button:after{display:none}
+#pages #overviewGrid #outlook button{display:block;padding:12px 0}
+#pages #overviewGrid #outlook button small{color:var(--ink);margin:0 0 7px}
+#outlook button span{font:.9375rem/1.55 "Segoe UI",Arial,sans-serif;color:var(--text)}
+#pages #overviewGrid button:focus-visible{outline-offset:2px}
+@media(max-width:580px),(min-width:951px) and (max-width:1200px){
+ #pages #topics>button:has(.trackBar){grid-template-columns:1fr auto;gap:4px 8px;font-size:14px}
+ #topics button strong{grid-row:1}
+ #topics button b{grid-area:1/2}
+ #topics button>span{grid-column:1/-1}
+ #overviewGrid>div:not(.grip){padding:14px}
+}
+#pages button.metricChart{display:grid;grid-template-columns:minmax(0,1fr);padding:18px 12px;gap:9px;font-variant-numeric:tabular-nums}
+#pages .metricChart:after{display:none}
+.metricChart>span:first-child{display:flex;justify-content:space-between;gap:10px;font-weight:600;flex-wrap:wrap}
+.metricChart strong{color:var(--accent)}
+.metricChart>span+span{display:grid;grid-template-columns:46px minmax(0,1fr) 88px;gap:8px;align-items:center;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.metricChart b{color:var(--fg);text-align:right}
+.metricChart .trackBar{height:9px}
+main[data-view=overview] #pages h1{font-size:1.5rem;overflow-wrap:anywhere}
+#pages article small{color:var(--ink);margin:0 0 6px;font-weight:600}
+.sourcePair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin:16px 0 26px}
+#pages article{border:1px solid var(--rule);border-top:2px solid var(--ink);padding:18px;background-color:var(--surface);border-radius:10px;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column}
+#pages article{font:inherit;overflow:visible}
+#pages article p{font:1rem/1.6 "Segoe UI",Arial,sans-serif;margin:8px 0 16px;color:var(--fg)}
+#pages article p:last-child{margin-bottom:0}
+#pages article button{margin-top:auto;padding:12px 0 2px;color:var(--accent);background:transparent;font-size:.92rem}
+#pages article button:hover{background:var(--wash)}
+#pages .sourceHint{font-size:.9375rem;color:var(--muted)}
+#pages article .citation{background:transparent;color:var(--ink);font-weight:600}
+#pages .sourcePair article p{font-size:1.0625rem;line-height:1.7}
+#pages .sourcePair article{padding:clamp(14px,1.7vw,24px)}
+#pages article .citation a{display:block;margin-top:6px;font-weight:400}
+#pages .citation{border:0;padding:0}
+#pages article details{margin-top:8px}
+#overviewGrid{gap:14px}
+#overviewGrid>div:not(.grip){border-radius:12px;border:1px solid var(--rule)}
+#overviewGrid>div#topics{background:var(--surface)}
+#overviewGrid .grip.left{left:calc(100% + 1px)}
+#overviewGrid .grip.right{right:calc(100% + 1px)}
+#overviewGrid h2{letter-spacing:-.015em}
+#outlook>div>strong{display:block;padding-bottom:6px}
+#pages #scopeFiles button{padding-inline:0;line-height:1.5}
+#pages #scopeFiles button:hover{color:var(--accent)}
 #workspace button[data-change][aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}
 @media(max-width:950px){
  #overviewGrid{grid-template-columns:1fr 1fr}
- #changes{grid-column:1/-1;grid-row:1}
+ #topics{grid-column:1/-1;grid-row:1}
  #overviewGrid .grip{display:none}
 }
 @media(max-width:580px){#overviewGrid{grid-template-columns:1fr}}
-main:not(.ready) #saveCopy,#library[hidden]{display:none}
+header:has(nav[hidden]) #saveCopy,#library[hidden]{display:none}
 #saveCopy{margin-left:auto;color:var(--accent)}
 #usageButton[hidden],#confirm label[hidden],#qaConfirm label[hidden]{display:none}
 #usageDialog{max-width:min(420px,90vw);background:var(--surface);color:var(--fg);border:1px solid var(--rule);padding:22px;border-radius:10px}
@@ -197,7 +484,7 @@ main:not(.ready) #saveCopy,#library[hidden]{display:none}
 #saveDialog input,#filterCopies{cursor:text;margin:8px 0}
 #saveDialog .controls{justify-content:flex-end}
 #commitCopy{background:var(--accent);color:var(--bg)}
-#saveStatus:not(:empty){padding:10px 0;color:var(--accent);overflow-wrap:anywhere}
+#saveStatus:not(:empty){padding:2px 0 8px;color:var(--accent);overflow-wrap:anywhere}
 #library{margin:26px 0}
 #copies>div:not([hidden]){display:flex;gap:12px;align-items:center;border-top:1px solid var(--rule);padding:10px 0}
 #copies button:first-child{display:block;flex:1;text-align:left;overflow-wrap:anywhere;border:0}
@@ -206,34 +493,89 @@ main:not(.ready) #saveCopy,#library[hidden]{display:none}
 #reuse select{flex:1;min-width:0;width:100%}
 @media(max-width:650px){#reuse{flex-direction:column}}
 #destination{margin:10px 0}
-@media(max-width:820px){
+@media(max-width:1000px){
  header{height:auto;flex-wrap:wrap;padding:6px 12px;gap:2px}
- header .brand{font-size:16px;gap:8px}
- header nav{order:3;width:100%;height:36px;justify-content:space-between}
+ header .brand{font-size:1rem;gap:0}
+ header nav{order:3;width:100%;height:44px;justify-content:space-between;gap:4px}
 }
 #quoteText{width:100%;background:var(--surface);color:var(--fg)}
-#reader [aria-current=true]{box-shadow:inset 3px 0 var(--accent)}
+#reader [aria-current=true] mark{border-bottom-width:2px;color:var(--fg)}
 #demoCalls{margin:14px 0}
-#demoCalls summary{color:var(--accent)}
+#demoCalls summary{color:var(--accent);padding:12px;background:var(--wash);border-radius:8px;font-weight:600}
+#demoPicker{margin-top:12px}
 #demoCalls p{margin-top:10px;color:var(--muted)}
 #demoCalls a{display:inline;padding:0;color:var(--accent)}
 #demoPicker[hidden]{display:none}
+@media(max-width:650px){
+ header .end{gap:4px}
+ header .end button{min-height:42px;padding:6px 8px;font-size:.8125rem}
+ header .end:has(#openSaved:not([hidden])){flex-basis:100%;margin:4px 0;justify-content:space-between}
+ #callSummary strong{width:100%;font-size:1.125rem}
+ #callSummary{gap:4px}
+ #callSummary span{font-size:.8125rem;padding:3px 6px}
+ #callBar{align-items:start}
+ main.ready{width:calc(100% - 24px)}
+ main button,main select,main summary{min-height:44px}
+ #pages h1,main[data-view=overview] #pages h1{font-size:1.25rem}
+ #pages #overviewGrid>div{padding:14px}
+ .ready .strip label{display:flex;align-items:center;flex-wrap:wrap}
+ #research summary,#pages summary{line-height:1.6}
+ #workspace .controls{gap:6px}
+ #evidence .controls button{padding-inline:8px}
+ #pages article,#searchBar{padding:12px}
+ #reader section{padding:12px}
+ #reader section p small{font-size:.875rem}
+ #reader{grid-template-columns:minmax(0,1fr);margin-top:12px}
+ main[data-view=transcript] #research{margin-top:10px;padding:0 12px}
+ #research summary{line-height:44px;font-size:.9375rem}
+ #pages .viewHead{gap:6px 10px}
+ #pages .viewHead #pairHint{order:3;flex-basis:100%}
+ #pages .viewHead #reviewPair{margin-left:auto;padding:6px 8px;font-size:.8125rem}
+ #findPanel:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center}
+ #findScope{grid-column:1/-1;margin:0}
+ #findPanel input{min-width:0;padding:10px}
+ #jumpResults{grid-area:2/2;margin:0;font-size:.8125rem;padding:6px 8px}
+ #phraseHint{grid-column:1/-1}
+ #phraseHint:empty{display:none}
+ #workspace #metricMode{padding-top:8px;margin-top:8px}
+ #workspace #selection{letter-spacing:0}
+ #pages .sourcePair article p{font-size:1rem;line-height:1.6}
+}
+@media(forced-colors:active){
+ [aria-pressed=true],nav .current{border:2px solid Highlight}
+ .trackBar:before{background:Highlight}
+}
 </style>
 <header>
-  <div class="brand"><svg width="27" height="27" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="24" height="24" rx="6" opacity=".3"/><path d="M7 7h12v8l-4 4H7zM15 19v-4h4"/></svg>EarningsTrace</div>
+  <button id="skip">Skip to content</button>
+  <div class="brand">Earnings<span>Trace</span></div>
   <nav hidden aria-label="Workspace">
     <a href="#view-overview">Overview</a><a href="#view-analysis">Analysis</a><a href="#view-transcript">Transcript</a><a href="#view-compare">Compare</a>
   </nav>
-<div class="end"><button id="theme" aria-label="Switch theme" title="Switch theme"></button></div></header>
+<div class="end"><button id="openSaved" hidden>Open saved</button><button id="saveCopy">Save workspace</button><button id="theme" aria-label="Switch theme" title="Switch theme"></button></div></header>
 <main>
-<div id="intro"><div class="eyebrow">NEW COMPARISON</div>
-<h1>Compare two earnings calls.</h1>
-Add the earlier and later transcripts to compare passages and check the original wording. Unsaved work clears when you refresh.</div>
+<div id="intro"><div class="eyebrow">EARNINGS RESEARCH</div>
+<h1>Explore two earnings calls.</h1>
+Try the demo or add two transcripts to compare topics. Save your work before refreshing.</div>
+<button id="undoReset" hidden>Undo new comparison</button>
+<details id="demoCalls">
+<summary>Try four real Microsoft calls · FY2025</summary>
+<div id="demoPicker" class="controls" hidden>
+<label>Earlier <select id="demoFirst"><option>Q1</option><option>Q2</option><option selected>Q3</option></select></label>
+<label>Later <select id="demoLast"><option>Q2</option><option>Q3</option><option selected>Q4</option></select></label>
+<button id="loadDemo">Open overview</button>
+</div>
+<p id="demoHelp">Run <code>python core/analysis.py</code> and open <a href="http://127.0.0.1:8766/web/import.html">the local reader</a> to load two calls without an API key.</p>
+<p>Microsoft Investor Relations · <span id="demoSources"></span></p>
+</details>
+<div id="callTools">
+<div id="callBar"><div id="callSummary"></div><button id="toggleFiles" aria-expanded="false" aria-controls="files">Change calls</button></div>
 <div id="files"></div>
 <div id="reuse" hidden></div>
 <div class="strip">
-<label>Mode<select id="mode"><option value="local">Local</option><option value="ai">AI Analysis</option></select></label>
-<span id="privacy">Local files stay on this device.</span><button id="usageButton" hidden>Usage</button><button id="saveCopy">Save workspace</button><button id="reset" hidden>New comparison</button></div>
+<label id="metricMode">Metrics<select id="mode"><option value="local">Manual</option><option value="ai">AI Analysis</option></select></label>
+<span id="privacy">Local files stay on this device.</span><button id="usageButton" hidden>Usage</button><button id="reset" hidden>New comparison</button></div>
+</div>
 <dialog id="usageDialog" aria-labelledby="usageTitle">
 <h2 id="usageTitle">Reader usage</h2>
 <p id="usageSummary" role="status"></p>
@@ -241,35 +583,61 @@ Add the earlier and later transcripts to compare passages and check the original
 <label><input type="checkbox" id="quiet" autocomplete="off"> I accept provider charges. Skip repeat cost notices and checkboxes until I reload. I’ll still choose when to send.</label>
 <form method="dialog"><button>Close</button></form>
 </dialog>
-<div id="startActions"><span id="hint" role="status">Add both transcripts to compare.</span></div>
-<details id="demoCalls">
-<summary>Try four real Microsoft calls · FY2025</summary>
-<div id="demoPicker" class="controls" hidden>
-<label>Earlier <select id="demoFirst"><option>Q1</option><option>Q2</option><option selected>Q3</option></select></label>
-<label>Later <select id="demoLast"><option>Q2</option><option>Q3</option><option selected>Q4</option></select></label>
-<button id="loadDemo">Compare calls</button>
-</div>
-<p id="demoHelp">Run <code>python core/analysis.py</code> and open <a href="http://127.0.0.1:8766/web/import.html">the local reader</a> to load two calls without an API key.</p>
-<p>Microsoft Investor Relations · <span id="demoSources"></span></p>
-</details>
+<div id="startActions"><span id="hint" role="status"></span></div>
 <div id="saveStatus" role="status"></div>
 <div id="library" hidden><h2>Saved workspaces</h2><input id="filterCopies" aria-label="Search saved workspaces" placeholder="Search company, ticker, period or name"><p id="noCopies" hidden>No matching workspaces</p><div id="copies"></div></div>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
 <h2 id="saveTitle">Save workspace</h2>
-<p>This copy includes both transcripts, comparisons, research answers and selected lines.</p>
+<p>This copy includes both transcripts, comparisons, research answers, selected lines and analyst notes.</p>
 <label id="destination" hidden>Save to <select id="saveWhere"><option value="device">This computer</option><option value="browser">This browser</option></select></label>
 <p id="storageNote">Anyone using this browser profile can open it. Clearing site data deletes it.</p>
 <label>Workspace name<input id="copyName" maxlength="140" autocomplete="off"></label>
 <details id="callLabels"><summary>Company and period labels</summary>
 <p>Check suggestions from filenames. Leave unknown fields blank.</p>
 </details>
-<div class="controls"><button id="cancelCopy">Cancel</button><button id="commitCopy">Save on this device</button></div>
+<div class="controls"><button id="cancelCopy">Cancel</button><button id="commitCopy">Save in this browser</button></div>
 </dialog>
-<div id="pages" hidden></div>
+<div id="pages" hidden>
+<div id="developments">
+<details id="devForm">
+<summary>Generate key developments · AI</summary>
+<small>Find up to three developments supported by both calls. One paid request sends both full transcripts.</small>
+<div class="controls"><label>Model <select id="devModel"><!--models--></select></label>
+<button id="devEstimate">Check request</button></div>
+<div id="devStatus" role="status" tabindex="-1" aria-atomic="true"></div>
+<div id="devConfirm" hidden><label><input type="checkbox" id="devConsent"> I agree to pay for one request.</label>
+<button id="devSend" disabled>Generate key developments</button></div>
+</details>
+<div id="devResults"></div>
+</div>
+</div>
 <div id="workspace">
-<div><div class="eyebrow">COMPARISON</div><h2 id="title" tabindex="-1">Compare transcripts</h2>
-<input type="search" aria-label="Find in both files" placeholder="Find a phrase in both calls">
+<div><h1 id="title" tabindex="-1">Compare transcripts</h1>
+<div id="compareSearch"><div id="searchBar">
+<div id="searchModes" role="group" aria-label="Search mode">
+<button id="findMode" aria-pressed="true" aria-controls="findPanel">Find</button>
+<button id="askMode" aria-pressed="false" aria-controls="qa">Ask AI</button>
+</div>
+<div id="findPanel">
+<small id="findScope">Search on this device</small>
+<input type="search" aria-describedby="findScope" aria-label="Find in both files" placeholder="Find a phrase in both calls">
 <small id="phraseHint"></small>
+<button id="jumpResults">Jump to results ↓</button>
+</div>
+<div id="qa" hidden>
+<p id="qaOffline" hidden>Ask AI needs the Python reader. Run <code>python core/analysis.py</code> and open <a href="http://127.0.0.1:8766/web/import.html">the local reader</a>.</p>
+<div id="qaForm" hidden>
+<small id="qaInfo"></small>
+<label>Question (optional)<textarea aria-describedby="qaInfo" maxlength="500" id="ask" rows="2" placeholder="What changed in demand?"></textarea></label>
+<label>Research model<select id="qaModel"><!--models--></select></label>
+<label id="retryOption"><input type="checkbox" id="qaRetry" checked> Retry withheld questions once with GPT-6.1 Terra</label>
+<button id="qaEstimate">Estimate cost</button>
+<div id="qaStatus" role="status"></div>
+<div id="qaConfirm" hidden><label><input type="checkbox" id="qaConsent"> I agree to pay for <span id="qaTerms">one paid request</span>.</label>
+<button id="qaSend" disabled>Run research</button></div>
+</div>
+<div id="answers"></div></div>
+</div></div>
 <div id="analysis" hidden>
 <div id="setup"><p>For a paid comparison, set OPENAI_API_KEY in your terminal, run <code>python core/analysis.py</code> from the project folder and open <a href="http://127.0.0.1:8766/web/import.html">the local AI reader ↗</a>. Select your files there. No key is needed for local comparison.</p></div>
 <div id="connected" hidden>
@@ -289,35 +657,81 @@ Add the earlier and later transcripts to compare passages and check the original
 </div>
 </div>
 </div>
-<div id="evidence"><div class="eyebrow">EVIDENCE</div><h2 id="subject">Select a line in each call</h2>
-<span id="selection" role="status"></span>
-<div class="controls"><button id="nearby" hidden aria-expanded="true" aria-controls="preview">Hide context</button><button id="copyQuotes" disabled>Copy both quotes</button><button id="download" disabled>Export pair (.tsv)</button></div>
+<div id="evidence"><div class="eyebrow" id="selection" role="status">Evidence</div><h2 id="subject">Select two lines</h2>
+<div id="carryover" aria-live="polite"></div>
+<div class="controls"><button id="viewQuote" disabled aria-expanded="false" aria-controls="preview annotations">View quote</button><button id="nearby" hidden aria-expanded="true" aria-controls="preview">Hide context</button><button id="copyQuotes" disabled>Copy quote</button>
+<button id="download" disabled popovertarget="exportOptions">Export <span aria-hidden="true">▾</span></button>
+<div id="exportOptions" popover role="dialog" aria-labelledby="exportTitle">
+<h2 id="exportTitle" tabindex="-1" autofocus>Export preview</h2>
+<small>Both formats include filenames and line numbers. Markdown adds source details. Analyst notes stay private.</small>
+<div id="exportRanges" role="group" aria-label="Jump to excerpt"></div>
+<div id="exportQuotes" tabindex="0" role="region" aria-label="Excerpts to export"></div>
+<div class="controls"><button id="exportCsv">CSV</button>
+<button id="exportMd">Markdown</button>
+<button popovertarget="exportOptions" popovertargetaction="hide">Cancel</button></div>
+</div></div>
+<dialog id="rangeEditor" aria-labelledby="rangeTitle">
+<h2 id="rangeTitle"></h2>
+<small id="rangeHelp">Select the exact words to keep. Include surrounding lines to extend the passage. The transcript is read-only.</small>
+<div class="controls"><button id="extendUp">Include previous line</button><button id="extendDown">Include next line</button></div>
+<textarea id="rangeText" readonly rows="7" aria-label="Select transcript text" aria-describedby="rangeHelp"></textarea>
+<small id="rangeInfo" role="status"></small>
+<p id="rangeSelection"></p>
+<div class="controls"><button id="applyRange">Use selection</button><button id="cancelRange">Cancel</button></div>
+</dialog>
 <small id="copyStatus" role="status"></small>
 <textarea id="quoteText" aria-label="Quotes for manual copying" readonly hidden rows="6"></textarea>
-<details id="preview" hidden><summary>Transcript excerpts</summary><div role="region" aria-label="Selected excerpts and context" tabindex="0"></div></details>
-<details id="ai" hidden><summary>Review just the two excerpts in the terminal</summary>
-<p>Export the pair, then run <code>python core/review.py "path/to/earningstrace-comparison.tsv"</code> from the project folder. Preview both excerpts before approving a paid request to OpenAI with your own key. The browser sends nothing.</p></details>
+<details id="preview" hidden><summary>Transcript excerpts</summary><span id="quoteJumps" hidden></span><div role="region" aria-label="Selected excerpts and context" tabindex="0"></div></details>
+<details id="annotations" hidden>
+<summary>Analyst notes &amp; forecast periods</summary>
+<small>Optional. Save the workspace to keep notes with their lines. Only Copy with notes includes them.</small>
+<div id="noteFields"></div>
+<button id="copyNotes" disabled>Copy with notes</button>
+</details>
+<details id="ai" hidden><summary>Terminal review</summary>
+<button id="downloadTsv">Download TSV for review</button>
+<p>Run <code>python core/review.py "path/to/earningstrace-comparison.tsv"</code> from the project folder. Preview both excerpts before approving a paid request to OpenAI with your own key. The browser sends nothing.</p></details>
 </div></div>
 <div id="reading"><div class="grid" id="reader"></div>
 <div id="research"><details><summary>Research</summary>
-<details id="qa" hidden><summary>Ask AI</summary>
-<label>Question (optional)<textarea maxlength="500" id="ask" rows="3" placeholder="What changed in demand?"></textarea></label>
-<small>Leave blank for up to three suggested questions with answers.</small>
-<label>Research model<select id="qaModel"><!--models--></select></label>
-<label id="retryOption"><input type="checkbox" id="qaRetry" checked> Retry withheld questions once with GPT-6.1 Terra</label>
-<button id="qaEstimate">Estimate cost</button>
-<div id="qaStatus" role="status"></div>
-<div id="qaConfirm" hidden><label><input type="checkbox" id="qaConsent"> I agree to pay for <span id="qaTerms">one paid request</span>.</label>
-<button id="qaSend" disabled>Run research</button></div>
-<div id="answers"></div></details>
 <small>Suggested questions · Select to highlight matching lines in both calls.</small><div id="questions"></div></details></div></div>
 </main>
+<script src="demo.js"></script>
 <script src="sidebars.js"></script>
 <script src="../core/metrics.js"></script>
 <script>
 function searchPattern(text){
   const escaped=text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
   return new RegExp(escaped.replace(/\bcash\s*flow\b/gi,'\\bcash\\s*flow\\b'),'iu')
+}
+const forecastCue=/\bwe (?:currently |still |now |continue to )?(?:expect|anticipate|forecast|project)\b(?: (Q[1-4])\b)?/i
+function outlookRemarks(lines){
+  const candidates=[]
+  for(const [index,line] of lines.entries()){
+    if(!forecastCue.test(line))continue
+    for(const quote of line.split(/(?<=[.!?])\s+/)){
+      const cue=quote.match(forecastCue)
+      if(!cue||quote.includes('?')||quote.length>360)continue
+      const rank=(cue[1]?2:0)+Number(/[$%]|\b(?:million|billion)\b/i.test(quote.slice(cue.index)))
+      candidates.push({index,quote,rank})
+      break
+    }
+  }
+  return candidates.sort((a,b)=>b.rank-a.rank).slice(0,2)
+}
+function addTiming(parent,line){
+  if(line.includes('?'))return
+  const forecast=line.match(forecastCue)
+  const reported=line.split(/[.!;]\s+/).some(sentence=>
+    (/\b(?:grew|rose|fell|increased|decreased|declined|was|were|reached|totaled|came in at|(?:sales|revenue|earnings|profit|volume) growth of)\s+(?:by |to |roughly |approximately )?(?:[$€£]\d|[\d,.]+\s*(?:%|percent\b|million\b|billion\b|basis points\b))/i.test(sentence)||
+     /\b\d+(?:\.\d+)?%\s+(?:reduction|increase|decline) in\b/i.test(sentence))&&
+    !/\b(?:expects?|expected|anticipates?|projected|guidance|forecast|outlook|would|could|if|targets?|estimates?)\b/i.test(sentence))
+  if(!forecast&&!reported)return
+  const hint=document.createElement('span')
+  hint.className=forecast?'timing forecast':'timing'
+  hint.textContent=forecast&&reported?'Reported + forecast':forecast?'Forecast'+(forecast[1]?' · '+forecast[1].toUpperCase():''):'Reported'
+  hint.title='Inferred from wording. Check the period and statement in context.'
+  parent.append(' ',hint)
 }
 function detectSpeakers(lines){
   const roles=/^(?:operator|moderator|analyst|investor relations|ceo|cfo|coo|chief (?:executive|financial|operating) officer)$/i
@@ -378,7 +792,8 @@ function detectSpeakers(lines){
       next=parts[0]
       known.add(next)
     }else if(roles.test(label)||known.has(label))next=label
-    if(next||cue||heading||name.test(label)||/^(?:questions?[ -](?:and|&)[ -]answers?|q\s*&\s*a)(?: session)?$/i.test(label)){
+    const speakerCue=cue&&(!prepared||!cue[2]||!label.includes(' ')||name.test(parts[0])||label===label.toUpperCase())
+    if(next||speakerCue||heading||name.test(label)||/^(?:questions?[ -](?:and|&)[ -]answers?|q\s*&\s*a)(?: session)?$/i.test(label)){
       prepared=Boolean(titled||cue&&!cue[2]&&executives.has(label))
       if(prepared&&!titled)next=label
       speaker=next
@@ -390,11 +805,22 @@ function detectSpeakers(lines){
   })
 }
 const query=document.querySelector('input[type=search]')
+document.querySelector('#jumpResults').onclick=()=>{
+  const panel=document.querySelector('#reader section')
+  const target=panel.querySelector('input[type=radio],.broaden:not([hidden])')||panel
+  if(target===panel)panel.tabIndex=-1
+  target.focus({preventScroll:true})
+  panel.scrollIntoView({block:'start'})
+}
 const pair=new Map()
 const labels=['Earlier call','Later call']
 const reports=new Map()
 const main=document.querySelector('main')
-const grip=sidebar(document.querySelector('#evidence'),'fileEvidence','Evidence','right',300,w=>Math.min(620,w*.46))
+const grip=sidebar(document.querySelector('#evidence'),'fileEvidence','Evidence','right',300,w=>Math.min(940,w*.63))
+document.querySelector('#preview').addEventListener('toggle',event=>{
+  grip.updateWidth()
+  if(event.target.open)event.target.querySelector('[role=region]').scrollTop=0
+})
 const nearby=document.querySelector('#nearby')
 nearby.onclick=()=>{
   const preview=document.querySelector('#preview')
@@ -456,7 +882,34 @@ const ask=document.querySelector('#ask'),qaModel=document.querySelector('#qaMode
 const qaStatus=document.querySelector('#qaStatus'),answers=document.querySelector('#answers')
 const qaConsent=document.querySelector('#qaConsent'),qaSend=document.querySelector('#qaSend')
 const qaConfirm=document.querySelector('#qaConfirm'),qaEstimate=document.querySelector('#qaEstimate')
-document.querySelector('#qa').hidden=!connected
+const developmentsPanel=document.querySelector('#developments'),devForm=document.querySelector('#devForm')
+const devResults=document.querySelector('#devResults'),devModel=document.querySelector('#devModel')
+const devConsent=document.querySelector('#devConsent'),devSend=document.querySelector('#devSend')
+const devConfirm=document.querySelector('#devConfirm'),devEstimate=document.querySelector('#devEstimate')
+const devStatus=document.querySelector('#devStatus')
+devForm.hidden=!connected
+devConsent.onchange=()=>{devSend.disabled=!devConsent.checked}
+devModel.onchange=resetDevelopmentConsent
+function resetDevelopmentConsent(){
+  devConfirm.hidden=true
+  devConsent.checked=false
+  devSend.disabled=true
+  devStatus.textContent=''
+}
+const searchBar=document.querySelector('#searchBar')
+const findMode=document.querySelector('#findMode'),askMode=document.querySelector('#askMode')
+document.querySelector('#qaForm').hidden=!connected
+document.querySelector('#qaOffline').hidden=connected
+document.querySelector('#qaInfo').textContent='Paid · Run research sends both full calls and your question to '+destination+'. Leave the question blank for suggestions.'
+function setSearchMode(ai){
+  findMode.setAttribute('aria-pressed',String(!ai))
+  askMode.setAttribute('aria-pressed',String(ai))
+  document.querySelector('#findPanel').hidden=ai
+  document.querySelector('#qa').hidden=!ai
+  updateTranscriptHeading()
+}
+findMode.onclick=()=>{setSearchMode(false);query.focus()}
+askMode.onclick=()=>{setSearchMode(true);ask.focus()}
 function resetResearchConsent(){
   qaConfirm.hidden=true
   qaConsent.checked=false
@@ -475,6 +928,8 @@ qaConsent.onchange=()=>{qaSend.disabled=!qaConsent.checked}
 function setBusy(value){
   document.querySelector('#reuse').inert=value
   busy=value
+  devModel.disabled=devEstimate.disabled=devConsent.disabled=value
+  devSend.disabled=value||devConfirm.hidden||!(quiet.checked||devConsent.checked)
   demoCalls.inert=value
   library.inert=value
   for(const field of [...uploads,saveCopy,mode,model,reviewer,document.querySelector('#reset'),ask,qaModel,qaRetry,qaEstimate,qaConsent])field.disabled=value
@@ -484,26 +939,71 @@ function setBusy(value){
 }
 let comparison=null
 const researchLog=[]
-function showAnswer(item,modelName){
-  researchLog.push({item,modelName})
+function showAnswer(item,modelName,kind='research'){
+  researchLog.push({item,modelName,kind})
+  if(kind==='developments'){
+    devForm.hidden=true
+    function add(parent,tag,text=''){
+      const el=document.createElement(tag)
+      el.textContent=text
+      parent.append(el)
+      return el
+    }
+    if(!devResults.children.length){
+      add(devResults,'h2').tabIndex=-1
+      add(devResults,'small',modelName+' · AI interpretation. Check the excerpts before relying on it.')
+    }
+    const row=add(devResults,'article')
+    const count=devResults.querySelectorAll('article').length
+    devResults.querySelector('h2').textContent='Key developments · '+count+(count===1?' finding':' findings')
+    add(row,'h3',item.question)
+    const claims=add(row,'div')
+    const evidence=add(row,'details')
+    add(evidence,'summary','Supporting excerpts').setAttribute('aria-label','Supporting excerpts for '+item.question)
+    const quotes=add(evidence,'div')
+    claims.className=quotes.className='paired'
+    labels.forEach((label,i)=>{
+      const ref=(i?item.later:item.earlier)[0]
+      const cell=add(claims,'div')
+      const heading=add(cell,'small',ref.claim?label:label+' · Source excerpt')
+      const timing=item.timing?.[i]
+      if(timing){
+        const hint=add(heading,'span',timing)
+        hint.className=timing==='Forecast'?'timing forecast':timing==='Reported results'?'timing reported':'timing'
+        hint.title='Inferred from the excerpt. Check the period in the transcript.'
+      }else addTiming(heading,ref.quote)
+      add(cell,'span',ref.claim||ref.quote)
+      const source=add(quotes,'div')
+      const range=lineRange(ref.index+1,ref.index+ref.quote.split('\n').length)
+      add(source,'button',label+' · '+range+' ↗').onclick=()=>readSource(label,ref.index,ref.quote,{timing})
+      add(source,'blockquote',ref.quote)
+    })
+    const use=add(row,'button','Use these excerpts in Compare')
+    use.setAttribute('aria-label',use.textContent+' · '+item.question)
+    use.className='usePair'
+    use.onclick=()=>useDevelopment(item)
+    return
+  }
+  askMode.textContent='Ask AI ('+(answers.children.length+1)+')'
   const article=document.createElement('article')
   function append(tag,text){
     const el=document.createElement(tag)
     el.textContent=text
-    article.append(el)
+    target.append(el)
     return el
   }
+  let target=article
   append('small',modelName+' · AI answer · Check the interpretation')
   append('strong',item.question)
   function source(label,ref,title){
-    append('button',title+' · Line '+(ref.index+1)+' ↗').onclick=()=>{
-      const search=pages.querySelector('input[type=search]')
-      search.value=''
-      search.oninput()
-      reports.get(label).reveal(ref.index,ref.quote)
-    }
+    append('button',title+' · Line '+(ref.index+1)+' ↗').onclick=()=>readSource(label,ref.index,ref.quote)
   }
+  const columns=append('div','')
+  columns.className='answerPair'
   labels.forEach((label,i)=>{
+    target=document.createElement('div')
+    target.className=i?'later':'earlier'
+    columns.append(target)
     for(const ref of (i?item.later:item.earlier)){
       if(ref.context){
         source(label,ref.context,label+' · '+ref.context.label+' introduction')
@@ -519,40 +1019,52 @@ function showAnswer(item,modelName){
   })
   answers.prepend(article)
 }
-async function runResearch(paid){
-  if(!connected||busy||reports.size!==2||(paid&&(qaConfirm.hidden||(!quiet.checked&&!qaConsent.checked))))return
-  const question=ask.value.trim(),chosen=qaModel.value,retry=retryEnabled()
+async function runResearch(paid,developments=false){
+  const [box,check,button,status,selector]=developments?
+    [devConfirm,devConsent,devSend,devStatus,devModel]:[qaConfirm,qaConsent,qaSend,qaStatus,qaModel]
+  if(!connected||busy||reports.size!==2||(paid&&(box.hidden||(!quiet.checked&&!check.checked))))return
+  const question=developments?'':ask.value.trim(),chosen=selector.value,retry=!developments&&retryEnabled()
+  const kind=developments?'developments':'research'
   const calls=labels.map(label=>reports.get(label).lines)
-  resetResearchConsent()
+  if(developments){
+    status.focus()
+    resetDevelopmentConsent()
+  }
+  else resetResearchConsent()
   setBusy(true)
-  qaStatus.textContent=paid?'Checking both transcripts…':'Estimating locally…'
+  status.textContent=paid?'Checking both transcripts…':'Estimating locally…'
   try{
     const headers=aiHeaders()
-    if(paid)headers['X-EarningsTrace-Consent']=chosen+'|research'+(retry?'|gpt-6.1-terra':'')
+    if(paid)headers['X-EarningsTrace-Consent']=chosen+'|'+kind+(retry?'|gpt-6.1-terra':'')
     const response=await fetch(paid?'/analyze':'/estimate',{method:'POST',headers,
-      body:JSON.stringify({model:chosen,reviewer:'',question,calls,retry})})
+      body:JSON.stringify({model:chosen,reviewer:'',question,calls,retry,developments})})
     const result=await response.json()
-    if(!response.ok){qaStatus.textContent=result.error;return}
+    if(!response.ok){status.textContent=result.error;return}
     if(!paid){
-      document.querySelector('#qaTerms').textContent=retry?
+      if(!developments)document.querySelector('#qaTerms').textContent=retry?
         'one paid Luna request and, if needed, one paid Terra retry with both calls':'one paid request'
-      qaStatus.textContent=destination+' receives both full calls and the question'+(retry?' up to twice. ':'. ')+
-        readyForSend(result,qaConfirm,qaConsent,qaSend,()=>(retry?'Estimated $'+result.analysis.toFixed(4)+' Luna only · $'+result.estimate.toFixed(4)+' with Terra':
+      status.textContent=destination+' receives both full calls'+(developments?'':' and the question')+(retry?' up to twice. ':'. ')+
+        readyForSend(result,box,check,button,()=>(retry?'Estimated $'+result.analysis.toFixed(4)+' Luna only · $'+result.estimate.toFixed(4)+' with Terra':
         'Estimated $'+result.estimate.toFixed(4))+' USD. Actual cost varies.')
       return
     }
-    for(const item of result.items.slice().reverse())showAnswer(item,item.recovered?'GPT-6.1 Terra retry':qaModel.selectedOptions[0].text)
-    qaStatus.textContent=(result.items.length?'Quotes matched both calls. Interpretations are unverified.':'No answer with matching citations in both calls.')+
+    const focusBriefing=developments&&devForm.contains(document.activeElement)
+    for(const item of developments?result.items:result.items.slice().reverse())showAnswer(item,item.recovered?'GPT-6.1 Terra retry':selector.selectedOptions[0].text,kind)
+    if(focusBriefing&&result.items.length)devResults.querySelector('h2').focus()
+    status.textContent=(result.items.length?'Quotes matched both calls. Interpretations are unverified.':
+      developments?'No comparable developments passed the checks.':'No answer with matching citations in both calls.')+
       (result.retryFailed?' Terra retry failed. Check usage before retrying.':
        result.recovered!==undefined?' Terra recovered '+result.recovered+'.':'')+
-      (result.withheld?' Withheld '+result.withheld+' after source checks.':'')+
+      (result.withheld?' Withheld '+result.withheld+(developments?' after source, timing and overlap checks.':' after source checks.'):'')+
       (result.missing_figures?' Some figures or periods could not be matched to the quoted wording.':'')
   }catch{
-    qaStatus.textContent=paid?'Check API usage before retrying.':'Check the local server.'
+    status.textContent=paid?'Check API usage before retrying.':'Check the local server.'
   }finally{setBusy(false)}
 }
 qaEstimate.onclick=()=>runResearch(false)
 qaSend.onclick=()=>runResearch(true)
+devEstimate.onclick=()=>runResearch(false,true)
+devSend.onclick=()=>runResearch(true,true)
 let savedComparison=null,savedAnswer=null
 function unsavedResults(files){
   return comparison!==null&&comparison!==savedComparison||
@@ -596,6 +1108,7 @@ function updateNotices(){
   qaEstimate.textContent=quiet.checked||!nativeOpenAI?'Check request':'Estimate cost'
   resetConsent()
   resetResearchConsent()
+  resetDevelopmentConsent()
 }
 quiet.onchange=updateNotices
 if(connected)updateNotices()
@@ -654,7 +1167,7 @@ function renderComparison(result,calls){
     }
   }
   comparison=result
-  progress.textContent=(result.rows.length?result.rows.length+' AI comparisons. Select a metric to check the original lines.':
+  progress.textContent=(result.rows.length?result.rows.length+' AI comparison'+(result.rows.length===1?'':'s')+'. Select a metric to check the original lines.':
     'AI found no verified pairs. Search both calls below.')+
     (result.withheld?' '+result.withheld+' withheld because the source checks failed.':'')
   const note=text=>{
@@ -700,7 +1213,30 @@ function clearFindings(){
     updateSelection()
   }
 }
-function addChange(box,calls,{indices,text,cells},prefix='',amounts=[]){
+function drawBars(elements,values,maximum=Math.max(0,...values)){
+  const min=Math.min(0,...values)
+  const span=maximum-min||1
+  elements.forEach((element,i)=>{
+    const value=values[i]
+    const track=document.createElement('span')
+    track.className='trackBar '+(i?'later':'earlier')
+    track.setAttribute('aria-hidden','true')
+    track.style.setProperty('--zero',(-min/span*100)+'%')
+    track.style.setProperty('--from',((Math.min(value,0)-min)/span*100)+'%')
+    track.style.setProperty('--size',(Math.abs(value)/span*100)+'%')
+    element.append(track)
+  })
+}
+function highlightText(excerpt,literal){
+  if(!literal)return
+  const content=excerpt.textContent
+  const at=content.indexOf(literal)
+  if(at<0||content.lastIndexOf(literal)!==at)return
+  const mark=document.createElement('mark')
+  mark.textContent=literal
+  excerpt.replaceChildren(content.slice(0,at),mark,content.slice(at+literal.length))
+}
+function addChange(box,calls,{indices,text,cells,values},prefix='',amounts=[]){
   const button=document.createElement('button')
   button.dataset.change=text
   button.dataset.lines=indices.map(i=>i+1).join(',')
@@ -718,13 +1254,15 @@ function addChange(box,calls,{indices,text,cells},prefix='',amounts=[]){
     }
     button.setAttribute('aria-label',prefix+cells[0]+', earlier '+cells[1]+', later '+cells[2]+', change '+cells[3]+'. Show sources')
     button.replaceChildren(...spans([prefix+cells[0],...cells.slice(1)]))
+    drawBars([button.children[1],button.children[2]],values)
+    amounts.forEach(({literal},i)=>button.children[i+1].dataset.literal=literal)
   }
   button.onclick=event=>{
     query.value=''
     query.dispatchEvent(new Event('input'))
     calls.forEach((call,i)=>call.select(indices[i],box.id))
     const preview=document.querySelector('#preview')
-    preview.open=true
+    preview.open=Boolean(event)
     button.setAttribute('aria-pressed','true')
     document.querySelector('#subject').textContent=cells[0]
     if(event){
@@ -732,13 +1270,8 @@ function addChange(box,calls,{indices,text,cells},prefix='',amounts=[]){
       if(innerWidth<=950)preview.querySelector('.passage').scrollIntoView({block:'center'})
     }
     amounts.forEach(({literal},i)=>{
-      const excerpt=preview.querySelectorAll('.passage')[i]
-      const content=excerpt.textContent
-      const at=content.indexOf(literal)
-      if(at<0||content.lastIndexOf(literal)!==at)return
-      const mark=document.createElement('mark')
-      mark.textContent=literal
-      excerpt.replaceChildren(content.slice(0,at),mark,content.slice(at+literal.length))
+      highlightText(preview.querySelectorAll('.passage')[i],literal)
+      document.querySelectorAll('#quoteJumps button')[i].textContent=labels[i]+' · '+cells[i+1]
     })
     revealPassage()
   }
@@ -759,19 +1292,76 @@ function clearCopy(){
   quoteText.hidden=true
   quoteText.value=''
 }
-copyQuotes.onclick=async()=>{
-  const selection=labels.map(label=>pair.get(label))
-  const quotes=selection.map(({line,number,file,speaker},i)=>{
-    const tags=reports.get(labels[i]).tags||[]
-    const citation=[labels[i],...tags,file,'Line '+number,speaker?'Speaker (inferred) · '+speaker:'Speaker unknown']
-    return '“'+line+'”\n— '+citation.filter(Boolean).join(' · ')
+function lineRange(number,last=number){
+  return last===number?'Line '+number:'Lines '+number+'–'+last
+}
+function citation(label,number,last=number){
+  const {file,origin,speakers,tags}=reports.get(label)
+  const [company,period]=tags||[]
+  const speaker=speakers[number-1]&&speakers.slice(number-1,last).every(s=>s===speakers[number-1])?speakers[number-1]:''
+  const callPeriod=period||origin?.period
+  const context=[label,company,callPeriod&&'Call period '+callPeriod].filter(Boolean)
+  const position=[lineRange(number,last),speaker?'Speaker (inferred) · '+speaker:'Speaker unknown']
+  const text=[...context,file,...position].join(' · ')
+  const [fileCompany,filePeriod]=suggestLabels(file)
+  const repeated=company&&period&&company===fileCompany&&period===filePeriod
+  return {text,origin,display:origin||repeated?[...context,...position].join(' · '):text}
+}
+const annotations=document.querySelector('#annotations')
+const copyNotes=document.querySelector('#copyNotes')
+function annotationText(label,number){
+  const item=reports.get(label).notes.get(number)
+  return [item?.period&&'Forecast period (analyst) · '+item.period,item?.note&&'Analyst note · '+item.note]
+}
+function editAnnotations(){
+  annotations.hidden=!pair.size
+  if(!pair.size)annotations.open=false
+  const fields=document.querySelector('#noteFields')
+  fields.replaceChildren()
+  function refresh(){
+    const count=labels.filter(label=>pair.has(label)&&reports.get(label).notes.has(pair.get(label).number)).length
+    copyNotes.disabled=!count
+    annotations.querySelector('summary').textContent='Analyst notes & forecast periods'+(count?' ('+count+')':'')
+    clearCopy()
+  }
+  for(const label of labels){
+    if(!pair.has(label))continue
+    const {number}=pair.get(label)
+    const notes=reports.get(label).notes
+    const group=document.createElement('fieldset')
+    group.className=label===labels[0]?'earlier':'later'
+    group.innerHTML='<legend></legend><label>Forecast period<input maxlength="80" placeholder="Quarter or year covered"></label><label>Analyst note<textarea maxlength="1200" rows="2" placeholder="Interpretation or missing information"></textarea></label>'
+    group.querySelector('legend').textContent=label+' · Line '+number
+    const period=group.querySelector('input'),note=group.querySelector('textarea')
+    period.value=notes.get(number)?.period||''
+    note.value=notes.get(number)?.note||''
+    group.oninput=()=>{
+      const item={period:period.value.trim(),note:note.value.trim()}
+      if(item.period||item.note)notes.set(number,item)
+      else notes.delete(number)
+      refresh()
+    }
+    fields.append(group)
+  }
+  refresh()
+}
+copyQuotes.onclick=()=>copySelection(false)
+copyNotes.onclick=()=>copySelection(true)
+async function copySelection(includeNotes){
+  const selected=labels.filter(label=>pair.has(label))
+  const selection=selected.map(label=>pair.get(label))
+  const unchanged=()=>pair.size===selected.length&&selected.every((label,i)=>pair.get(label)===selection[i])
+  const quotes=selection.map(({line,number,last},i)=>{
+    const {text,origin}=citation(selected[i],number,last)
+    const annotation=includeNotes?annotationText(selected[i],number):[]
+    return ['“'+line+'”','— '+text,origin?.url,...annotation].filter(Boolean).join('\n')
   }).join('\n\n')
   clearCopy()
   try{
     await navigator.clipboard.writeText(quotes)
-    if(labels.every((label,i)=>pair.get(label)===selection[i]))copyStatus.textContent='Both quotes copied.'
+    if(unchanged())copyStatus.textContent=includeNotes?'Copied with analyst notes.':selection.length===1?'Quote copied.':'Both quotes copied.'
   }catch{
-    if(labels.some((label,i)=>pair.get(label)!==selection[i]))return
+    if(!unchanged())return
     quoteText.value=quotes
     quoteText.hidden=false
     quoteText.select()
@@ -779,8 +1369,10 @@ copyQuotes.onclick=async()=>{
   }
 }
 function pairHint(){
-  if(pair.size===2)return 'Both lines selected. Open Compare to review or export them.'
-  return document.querySelector('#selection').textContent||'Select a line in each call, then open Compare to see the excerpts together.'
+  const outside=document.querySelectorAll('#carryover button:not([hidden])').length
+  if(outside)return (pair.size===2?'Both lines selected. ':'')+outside+' outside these results. Open Compare to review or clear.'
+  if(pair.size===2)return 'Both lines selected. Ready to review or export.'
+  return pair.size?'Select a line from the '+labels.find(label=>!pair.has(label)).toLowerCase()+' to complete the pair.':'Select a line in each call, then open Compare to see the excerpts together.'
 }
 function revealPassage(side=0){
   const region=document.querySelector('#preview>div')
@@ -790,58 +1382,254 @@ function revealPassage(side=0){
   const top=passage.getBoundingClientRect().top-region.getBoundingClientRect().top
   region.scrollTop+=top-excerpt.querySelector('.source-line').offsetHeight-8
 }
+const viewQuote=document.querySelector('#viewQuote')
+function showQuote(open){
+  document.querySelector('#preview').open=open
+  viewQuote.setAttribute('aria-expanded',String(open))
+  viewQuote.textContent=open?'Close quote':'View quote'
+}
+viewQuote.onclick=()=>{
+  showQuote(viewQuote.getAttribute('aria-expanded')==='false')
+  revealPassage()
+}
+// Positions refer to the loaded transcript. Line numbers are one-based, offsets are zero-based.
+function passageAt(label,span){
+  const {file,lines}=reports.get(label)
+  const {number,last,offset,until,timing}=span
+  if(![number,last,offset,until].every(Number.isInteger)||number<1||last<number||last>lines.length||
+    offset<0||offset>=lines[number-1].length||until<1||until>lines[last-1].length)throw Error('Invalid excerpt range')
+  const parts=lines.slice(number-1,last)
+  parts[parts.length-1]=parts.at(-1).slice(0,until)
+  parts[0]=parts[0].slice(offset)
+  if(!parts[0].trim()||!parts.at(-1).trim())throw Error('Empty excerpt')
+  return {file,number,last,offset,until,timing,line:parts.join('\n'),source:'manual'}
+}
+function useDevelopment(item){
+  if(busy)return
+  const excerpts=labels.map((label,i)=>{
+    const {index,quote}=(i?item.later:item.earlier)[0]
+    const parts=quote.split('\n'),first=reports.get(label).lines[index]
+    const offset=parts.length===1?first.indexOf(quote):first.length-parts[0].length
+    const excerpt=passageAt(label,{number:index+1,last:index+parts.length,offset,
+      until:parts.length===1?offset+quote.length:parts.at(-1).length,timing:item.timing?.[i]})
+    if(excerpt.line!==quote)throw Error('Source changed')
+    return excerpt
+  })
+  query.value=''
+  query.dispatchEvent(new Event('input'))
+  history.pushState(null,'','#view-compare')
+  showPage()
+  labels.forEach((label,i)=>pinPassage(label,excerpts[i]))
+  const preview=document.querySelector('#preview')
+  preview.open=true
+  preview.querySelector('summary').focus()
+  revealPassage()
+}
+function pinPassage(label,excerpt){
+  pair.set(label,excerpt)
+  const call=reports.get(label)
+  call.resetSpeaker()
+  call.locate(excerpt.number-1)
+  updateSelection()
+}
+function passageTiming(parent,excerpt){
+  if(!excerpt.timing)return addTiming(parent,excerpt.line)
+  const tag=document.createElement('span')
+  tag.className=excerpt.timing==='Forecast'?'timing forecast':'timing'
+  tag.textContent=excerpt.timing
+  parent.append(tag)
+}
+const exportOptions=document.querySelector('#exportOptions')
+const editor=document.querySelector('#rangeEditor'),rangeText=document.querySelector('#rangeText')
+function adjustButton(label,fromExport=false){
+  const button=document.createElement('button')
+  button.className='adjustQuote'
+  button.textContent='Adjust excerpt'
+  button.setAttribute('aria-label','Adjust '+label.toLowerCase()+' excerpt')
+  button.onclick=()=>editRange(label,fromExport)
+  return button
+}
+function editRange(label,fromExport){
+  const original=pair.get(label),lines=reports.get(label).lines
+  let first=original.number,last=original.last??first
+  const up=document.querySelector('#extendUp'),down=document.querySelector('#extendDown')
+  const apply=document.querySelector('#applyRange')
+  document.querySelector('#rangeTitle').textContent='Adjust '+label.toLowerCase()+' excerpt'
+  function selected(){
+    const start=rangeText.selectionStart
+    const raw=rangeText.value.slice(start,rangeText.selectionEnd)
+    if(!raw.trim())return null
+    const text=raw.trim()
+    const before=rangeText.value.slice(0,start+raw.indexOf(text)).split('\n')
+    const number=first+before.length-1,offset=before.at(-1).length
+    const parts=text.split('\n')
+    return passageAt(label,{number,offset,last:number+parts.length-1,
+      until:parts.at(-1).length+(parts.length===1?offset:0)})
+  }
+  function refresh(){
+    const pick=selected()
+    apply.disabled=!pick
+    document.querySelector('#rangeInfo').textContent=pick?'Selection · '+lineRange(pick.number,pick.last):'Select text to keep.'
+    document.querySelector('#rangeSelection').textContent=pick?.line??''
+  }
+  function display(start=0,end){
+    rangeText.value=lines.slice(first-1,last).join('\n')
+    rangeText.focus()
+    rangeText.setSelectionRange(start,end??rangeText.value.length)
+    up.disabled=first===1
+    down.disabled=last===lines.length
+    refresh()
+  }
+  up.onclick=()=>{const end=rangeText.selectionEnd;first--;display(0,end+lines[first-1].length+1)}
+  down.onclick=()=>{last++;display(rangeText.selectionStart)}
+  rangeText.onselect=rangeText.onkeyup=rangeText.onmouseup=refresh
+  apply.onclick=()=>{
+    const pick=selected()
+    if(!pick)return
+    if(pick.line!==original.line||pick.number!==original.number||pick.offset!==(original.offset??0))pinPassage(label,pick)
+    editor.close()
+  }
+  document.querySelector('#cancelRange').onclick=()=>editor.close()
+  editor.onclose=()=>{
+    if(fromExport)exportOptions.showPopover()
+    else document.querySelector('#preview .'+(label===labels[0]?'earlier':'later')+' .adjustQuote')?.focus()
+  }
+  if(fromExport)exportOptions.hidePopover()
+  editor.showModal()
+  const start=original.offset??0
+  display(start,start+original.line.length)
+}
+exportOptions.addEventListener('beforetoggle',event=>{
+  if(event.newState!=='open')return
+  const list=document.querySelector('#exportQuotes')
+  const ranges=document.querySelector('#exportRanges')
+  ranges.replaceChildren()
+  list.replaceChildren()
+  for(const label of labels){
+    const entry=pair.get(label)
+    const row=document.createElement('div'),meta=document.createElement('small'),body=document.createElement('p')
+    meta.textContent=citation(label,entry.number,entry.last).display
+    meta.tabIndex=-1
+    const jump=document.createElement('button'),range=document.createElement('span')
+    jump.className=label===labels[0]?'earlier':'later'
+    range.textContent=lineRange(entry.number,entry.last)
+    jump.append(label,range)
+    jump.onclick=()=>{
+      meta.focus({preventScroll:true})
+      row.scrollIntoView({block:'start'})
+    }
+    ranges.append(jump)
+    passageTiming(meta,entry)
+    body.textContent=entry.line
+    row.append(meta,body,adjustButton(label,true))
+    list.append(row)
+  }
+  list.scrollTop=0
+})
 function updateSelection(){
+  const compare=document.querySelector('#reviewPair')
+  if(compare)compare.hidden=!pair.size
   clearCopy()
-  copyQuotes.disabled=pair.size!==2
-  document.querySelector('#subject').textContent=pair.size?'Selected lines':'Select a line in each call'
+  editAnnotations()
+  copyQuotes.disabled=!pair.size
+  copyQuotes.textContent=pair.size===2?'Copy both quotes':'Copy quote'
+  viewQuote.disabled=!pair.size
+  if(!viewQuote.hidden||pair.size!==2)showQuote(false)
+  viewQuote.hidden=pair.size===2
+  document.querySelector('#evidence').classList.toggle('single',pair.size===1)
+  const selected=pair.size===1?pair.keys().next().value:null
+  document.querySelector('#selection').textContent=labels.filter(label=>pair.has(label)).map(label=>label+' · '+lineRange(pair.get(label).number,pair.get(label).last)).join('  /  ')||'Evidence'
+  document.querySelector('#subject').textContent=selected?'Select from '+labels.find(label=>label!==selected).toLowerCase():pair.size?'Selected evidence':'Select one line per call'
   document.querySelectorAll('[data-change][aria-pressed]').forEach(b=>b.removeAttribute('aria-pressed'))
   download.disabled=pair.size!==2
   document.querySelector('#ai').hidden=download.disabled
   const preview=document.querySelector('#preview')
   preview.hidden=!pair.size
+  const jumps=document.querySelector('#quoteJumps')
+  jumps.hidden=pair.size!==2
+  jumps.replaceChildren()
   preview.querySelector('div').replaceChildren(...labels.filter(label=>pair.has(label)).map(label=>{
-    const {file,number,line}=pair.get(label)
+    const entry=pair.get(label)
+    const {number,line,last=number}=entry
     const excerpt=document.createElement('div')
+    const side=labels.indexOf(label)
+    excerpt.className=side?'later':'earlier'
     const passage=document.createElement('span')
     passage.className='passage'
     passage.textContent=line
+    passage.tabIndex=-1
+    const jump=document.createElement('button')
+    jump.className=excerpt.className
+    jump.textContent=label+' · '+lineRange(number,last)
+    jump.onclick=()=>{
+      passage.focus({preventScroll:true})
+      if(innerWidth<=950)passage.scrollIntoView({block:'center'})
+      else revealPassage(side)
+    }
+    jumps.append(jump)
     const source=document.createElement('div')
     source.className='source-line'
-    source.textContent=label+' · '+file+' · Line '+number
-    excerpt.append(source)
+    source.textContent=citation(label,number,last).display
+    passageTiming(source,entry)
+    const read=document.createElement('button')
+    read.textContent='Open '+lineRange(number,last)+' ↗'
+    read.setAttribute('aria-label',read.textContent+' in '+label.toLowerCase())
+    read.onclick=()=>readSource(label,number-1,line,entry)
+    source.append(read)
+    const body=document.createElement('div')
+    body.append(passage,adjustButton(label))
+    excerpt.append(source,body)
     const lines=reports.get(label).lines
-    for(let j=number-3;j<=number+1;j++){
-      if(j===number-1){excerpt.append(passage);continue}
+    for(let j=number-3;j<=last+1;j++){
+      if(j===number-1){j=last-1;continue}
       if(!lines[j]?.trim())continue
       const context=document.createElement('p')
       context.className='context'
-      context.textContent=lines[j]
-      excerpt.append(context)
+      const caption=document.createElement('strong')
+      caption.textContent=(j<number-1?'Before':'After')+' · Line '+(j+1)
+      context.append(caption,lines[j])
+      body.append(context)
     }
     return excerpt
   }))
   revealPassage()
   nearby.hidden=!preview.querySelector('.context')
-  const prompt=pair.size===1?'Select a line from the '+labels.find(label=>!pair.has(label)).toLowerCase()+' to complete the pair.':''
-  document.querySelector('#selection').textContent=prompt
-  const instruction=document.querySelector('#pairHint')
-  if(instruction)instruction.textContent=pairHint()
   for(const report of reports.values())report.refreshSelectedLine()
 }
 updateSelection()
-download.onclick=()=>{
+function downloadPair(format,type,data){
+  document.querySelector('#exportOptions').hidePopover()
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}))
+  link.download='earningstrace-comparison.'+format
+  link.click()
+  copyStatus.textContent=(format==='md'?'Markdown':format.toUpperCase())+' export requested. Check your browser downloads.'
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+document.querySelector('#exportMd').onclick=()=>{
+  const literal=value=>value.replace(/[\\`*_\[\]<>~&|]/g,'\\$&')
+  const quotes=labels.map(label=>{
+    const {number,line,last,timing}=pair.get(label)
+    const {text,origin}=citation(label,number,last)
+    const link=origin?'\n\n['+origin.publisher+']('+origin.url+')':''
+    return '## '+label+'\n\n> '+literal(line).replaceAll('\n','\n> ')+'\n\n'+literal([text,timing].filter(Boolean).join(' · '))+link
+  })
+  downloadPair('md','text/markdown','# Earnings call comparison\n\n'+quotes.join('\n\n')+'\n')
+}
+document.querySelector('#exportCsv').onclick=()=>exportTable('csv')
+document.querySelector('#downloadTsv').onclick=()=>exportTable('tsv')
+function exportTable(format){
   const rows=[['Call','File','Line','Excerpt']]
   for(const label of labels){
-    const {file,number,line}=pair.get(label)
-    rows.push([label,file,number,line])
+    const {file,number,line,last}=pair.get(label)
+    rows.push([label,file,last>number?number+'–'+last:number,line])
   }
-  const cell=value=>String(value).replace(/[\t\r\n]/g,' ').replace(/^(?=\s*[=+@"-])/,"'")
-  const tsv=rows.map(row=>row.map(cell).join('\t')).join('\r\n')
-  const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob(['\uFEFF',tsv],{type:'text/tab-separated-values;charset=utf-8'}))
-  link.download='earningstrace-comparison.tsv'
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  const cell=value=>String(value).replace(csv?/\r/g:/[\t\r\n]/g,' ').replace(/^(?=\s*[=+@"-])/,"'")
+  const csv=format==='csv'
+  const encode=value=>csv?'"'+cell(value).replaceAll('"','""')+'"':cell(value)
+  const data=rows.map(row=>row.map(encode).join(csv?',':'\t')).join('\r\n')
+  const type=csv?'text/csv':'text/tab-separated-values'
+  downloadPair(format,type,'\uFEFF'+data)
 }
 const research=document.querySelector('#research')
 const researchGrip=sidebar(research,'fileResearch','Research','right',230,w=>Math.min(410,w*.32))
@@ -856,11 +1644,16 @@ const questions=[
   ['risk','Which risks came up?']
 ]
 query.addEventListener('input',()=>{
+  setSearchMode(false)
   const phrase=query.value.trim()
+  syncQuestions()
   const preset=questions.find(([term])=>term===phrase.toLowerCase())
-  document.querySelector('#phraseHint').textContent=phrase?
-    (preset?preset[1]+' · ':'')+'Search for “'+phrase+'”':''
+  document.querySelector('#phraseHint').textContent=preset?.[1]||''
 })
+function syncQuestions(){
+  const phrase=query.value.trim().toLowerCase()
+  for(const button of document.querySelectorAll('#questions button'))button.setAttribute('aria-pressed',String(button.dataset.phrase===phrase))
+}
 function matchedTopics(){
   return questions.map(([phrase,question])=>{
     const matcher=searchPattern(phrase)
@@ -870,18 +1663,64 @@ function matchedTopics(){
 }
 const nav=document.querySelector('nav')
 const pages=document.querySelector('#pages')
+let contextSearch=null
+function searchSnapshot(){
+  return contextSearch||{search:query.value,broader:labels.map(label=>reports.get(label).broader)}
+}
+function restoreSearch({search,broader}){
+  query.value=search
+  query.dispatchEvent(new Event('input'))
+  broader?.forEach((rows,i)=>{
+    if(rows.length)reports.get(labels[i]).restoreBroader(rows)
+  })
+}
+query.addEventListener('input',()=>{contextSearch=null})
+function readSource(label,index,quote,details={}){
+  const previous=searchSnapshot()
+  query.value=''
+  query.dispatchEvent(new Event('input'))
+  contextSearch=previous
+  if(location.hash!=='#view-transcript')history.pushState(null,'','#view-transcript')
+  showPage()
+  reports.get(label).reveal(index,quote,details)
+}
 function showPage(){
   const ready=reports.size===2
   nav.hidden=!ready
-  const current=[...nav.children].find(a=>a.hash===location.hash)||nav.lastElementChild
+  const summary=document.querySelector('#callSummary')
+  summary.replaceChildren()
+  if(ready){
+    const [[company,first],[other,second]]=labels.map(label=>{
+      const report=reports.get(label)
+      return report.tags||suggestLabels(report.file)
+    })
+    const shared=company&&company===other
+    add('strong',shared?company:'Two calls',summary)
+    labels.forEach((label,i)=>{
+      const name=i?other:company
+      const period=i?second:first
+      const text=[!shared&&name,period].filter(Boolean).join(' ')||reports.get(label).file
+      const chip=add('span',text,summary)
+      chip.className=i?'later':'earlier'
+      chip.title=label+' · '+reports.get(label).file
+    })
+  }
+  const current=[...nav.children].find(a=>a.hash===location.hash)||nav.firstElementChild
   for(const link of nav.children){
     link.classList.toggle('current',link===current)
     if(link===current)link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
   }
   const view=current.hash.slice(6)
-  document.title=(ready?current.textContent:'Compare files')+' · EarningsTrace'
+  const metricMode=mode.closest('label')
+  if(ready&&metricMode.closest('.strip'))analysis.before(metricMode)
+  if(!ready&&!metricMode.closest('.strip'))document.querySelector('.strip').prepend(metricMode)
+  if(ready&&view==='transcript')pages.after(searchBar)
+  else document.querySelector('#compareSearch').append(searchBar)
+  if(ready&&view!=='transcript'&&contextSearch)restoreSearch(contextSearch)
+  document.title=(ready?current.textContent:'Open calls')+' · EarningsTrace'
   if(view!=='transcript')for(const report of reports.values())report.resetSpeaker()
+  if(pages.contains(answers))document.querySelector('#qa').append(answers)
   pages.replaceChildren()
   pages.hidden=!ready||view==='compare'
   delete main.dataset.view
@@ -896,20 +1735,21 @@ function showPage(){
     parent.append(el)
     return el
   }
-  add('div',current.textContent.toUpperCase()).className='eyebrow'
+
+  const head=add('div','')
+  head.className='viewHead'
   if(view==='transcript'){
-    add('h1','Read both calls')
-    const hint=add('p',pairHint())
+    add('h1','Read both calls',head)
+    updateTranscriptHeading()
+    const hint=add('p',pairHint(),head)
     hint.id='pairHint'
     hint.setAttribute('role','status')
-    const search=add('input','')
-    search.type='search'
-    search.placeholder='Find a phrase in both calls'
-    search.setAttribute('aria-label',search.placeholder)
-    search.value=query.value
+    const compare=add('a','Review in Compare',head)
+    compare.id='reviewPair'
+    compare.href='#view-compare'
+    compare.hidden=!pair.size
     const list=document.querySelector('#questions')
     list.replaceChildren()
-    research.querySelector('details').open=innerWidth>=1100
     researchGrip.updateWidth()
     for(const {phrase,question,counts} of matchedTopics()){
       const button=add('button',question,list)
@@ -917,98 +1757,176 @@ function showPage(){
       button.dataset.phrase=phrase
       button.onclick=()=>{
         for(const report of reports.values())report.resetSpeaker()
-        search.value=phrase
-        search.oninput()
+        query.value=phrase
+        query.dispatchEvent(new Event('input'))
         if(innerWidth<1100)research.querySelector('details').open=false
-        search.focus()
+        query.focus()
       }
     }
     if(!list.children.length)add('p','No suggested topics matched. Search for a phrase from the call.',list)
-    function syncQuestions(){
-      for(const button of list.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.phrase===search.value.trim().toLowerCase()))
-    }
     syncQuestions()
-    search.oninput=()=>{
-      syncQuestions()
-      query.value=search.value
-      query.dispatchEvent(new Event('input'))
-    }
     return
   }
   const rows=findings.querySelectorAll('button')
-  function selectedEvidence(parent){
-    if(!pair.size)add('p','Search both calls and select one line from each to compare the original wording.',parent)
-    for(const label of labels){
-      const item=pair.get(label)
-      if(!item)continue
-      add('small',label+' · Line '+item.number,parent)
-      add('p',item.line,parent)
+  function reviewSource(parent,label,number,literal,selected){
+    const article=add('article','',parent)
+    article.className=label===labels[0]?'earlier':'later'
+    const {display,origin}=citation(label,number,selected?.last)
+    const meta=add('small',display,article)
+    meta.className='citation'
+    if(origin){
+      const link=add('a',origin.publisher+' ↗',meta)
+      link.href=origin.url
+      link.target='_blank'
+      link.rel='noreferrer'
     }
-    add('button',pair.size?'Review selection':'Choose excerpts',parent).onclick=()=>{location.hash='view-compare'}
+    const call=reports.get(label)
+    const line=selected?.line??call.lines[number-1]
+    if(selected)passageTiming(meta,selected)
+    else addTiming(meta,line)
+    const [period,note]=annotationText(label,number)
+    if(period)add('p',period,article).className='comment'
+    highlightText(add('p',line,article),literal)
+    if(note)add('p',note,article).className='comment'
+    add('button','Read '+label.toLowerCase()+' in context',article).onclick=()=>readSource(label,number-1,line,selected)
+  }
+  function investigate(phrase){
+    query.value=phrase
+    query.dispatchEvent(new Event('input'))
+    location.hash='view-transcript'
   }
   function inspect(row){
     history.pushState(null,'','#view-compare')
     showPage()
     row.click()
   }
+  function metricChart(row,parent){
+    const [name,a,b,delta]=row.children
+    const button=add('button','',parent)
+    button.className='metricChart'
+    button.setAttribute('aria-label',row.getAttribute('aria-label'))
+    const title=add('span',name.textContent,button)
+    add('strong',delta.textContent,title)
+    for(const [i,cell] of [a,b].entries()){
+      const line=add('span',i?'Later':'Earlier',button)
+      line.append(cell.querySelector('.trackBar').cloneNode())
+      add('b',cell.textContent,line)
+    }
+    button.onclick=()=>inspect(row)
+  }
   if(view==='overview'){
-    add('h1','Your calls')
+    const calls=labels.map(label=>reports.get(label))
+    add('h1','Overview',head)
+    if(pair.size===2){
+      const ranges=labels.map(label=>{
+        const {number,last}=pair.get(label)
+        return label+' · '+lineRange(number,last)
+      })
+      const resume=add('a','Resume comparison · '+ranges.join(' / '),head)
+      resume.id='resume'
+      resume.href='#view-compare'
+    }
+    if(rows.length){
+      const results=add('div','')
+      results.id='verifiedMetrics'
+      add('h2','AI comparisons',results)
+      add('small','Select a comparison to check its source lines and basis.',results)
+      for(const note of findings.querySelectorAll('p'))add('p',note.textContent,results)
+      for(const row of rows)metricChart(row,results)
+    }
+    pages.append(developmentsPanel)
+    const topics=matchedTopics().map(topic=>({...topic,delta:topic.counts[1]-topic.counts[0]}))
+      .sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta))
     const grid=add('div','')
     grid.id='overviewGrid'
-    const files=add('div','',grid)
-    const changes=add('div','',grid)
-    changes.id='changes'
-    const topics=add('div','',grid)
-    topics.id='topics'
-    add('h2','Calls in scope',files)
-    for(const label of labels){
-      const {lines,file}=reports.get(label)
-      add('small',label,files)
-      add('strong',file,files)
-      add('p',lines.length.toLocaleString()+' lines',files)
+    const chart=add('div','',grid)
+    const starters=add('div','',grid)
+    chart.id='topics'
+    const outlook=add('div','',grid)
+    outlook.id='outlook'
+    add('h2','Research questions',starters)
+    for(const {phrase,question} of topics.slice(0,3)){
+      add('button',question,starters).onclick=()=>investigate(phrase)
     }
-    add('h2',rows.length?'What changed?':'Selected evidence',changes)
-    if(!rows.length)selectedEvidence(changes)
-    for(const row of rows){
-      const [name,a,b,delta]=[...row.children].map(cell=>cell.textContent)
-      const button=add('button','',changes)
-      const summary=add('span','',button)
-      add('strong',name+'  '+delta,summary)
-      add('small',a+' → '+b+' · AI · View evidence',summary)
-      button.onclick=()=>inspect(row)
+    add('button','Read both calls',starters).onclick=()=>investigate('')
+    if(pair.size||rows.length)add('button','Review sources',starters).onclick=()=>{location.hash='view-analysis'}
+
+    add('h2','Lines mentioning each topic',chart)
+    if(topics.length){
+      add('small','Each line counts once per topic. Select a topic to read the matching lines.',chart)
+      const maximum=Math.max(...topics.flatMap(topic=>topic.counts))
+      for(const {phrase,counts,delta} of topics){
+        const button=add('button','',chart)
+        const name=phrase[0].toUpperCase()+phrase.slice(1)
+        const change=delta===0?'No change':Math.abs(delta)+(delta>0?' more':' fewer')
+        button.setAttribute('aria-label',name+' · Earlier '+counts[0]+' · Later '+counts[1]+' · '+change+(delta?' matching '+(Math.abs(delta)===1?'line':'lines'):'')+'. Read matches')
+        add('strong',name,button)
+        const bars=counts.map((n,i)=>{
+          const bar=add('span',i?'Later':'Earlier',button)
+          add('em',String(n),bar)
+          return bar
+        })
+        drawBars(bars,counts,maximum)
+        add('b',change,button)
+        button.onclick=()=>investigate(phrase)
+      }
+      add('small','Counts reflect wording and transcript length, not financial performance.',chart)
+    }else{
+      add('p','No preset topics matched. Search both calls for a product, market or metric.',chart)
+      add('button','Search transcripts',chart).onclick=()=>investigate('')
     }
-    add('button','Read both calls',files).onclick=()=>{
-      query.value=''
-      query.dispatchEvent(new Event('input'))
-      location.hash='view-transcript'
-    }
-    add('h2','Topics and evidence',topics)
-    add('small','Matching lines by call',topics)
-    for(const {phrase,counts} of matchedTopics()){
-      const button=add('button','',topics)
-      const title=add('span',phrase[0].toUpperCase()+phrase.slice(1),button)
-      add('small','Earlier '+counts[0]+' · Later '+counts[1],title)
-      button.onclick=()=>{
-        query.value=phrase
-        query.dispatchEvent(new Event('input'))
-        location.hash='view-transcript'
+
+    add('h2','Management outlook',outlook)
+    add('small','Possible forecasts · Check the target period in each call.',outlook)
+    for(const i of [1,0]){
+      const remarks=outlookRemarks(calls[i].lines)
+      const group=add('div','',outlook)
+      group.className=i?'later':'earlier'
+      add('strong',labels[i],group)
+      if(!remarks.length)add('p','No clear forecast wording found.',group)
+      for(const {index,quote} of remarks){
+        const button=add('button','',group)
+        button.setAttribute('aria-label',labels[i]+' · Line '+(index+1)+' · Open in context · '+quote)
+        add('small','Line '+(index+1)+' · Open in context',button)
+        add('span',quote,button)
+        button.onclick=()=>readSource(labels[i],index,quote)
       }
     }
-    if(!topics.querySelector('button'))add('p','No preset topics matched. Try a phrase in Transcript.',topics)
-    sidebar(files,'scopeFiles','Calls in scope','left',185,w=>Math.floor(w*.26))
-    sidebar(topics,'scopeTopics','Topics','right',210,w=>Math.floor(w*.29))
+    sidebar(starters,'scopeFiles','Research questions','left',185,w=>Math.min(340,Math.floor(w*.26)))
+    sidebar(outlook,'scopeTopics','Management outlook','right',210,w=>Math.min(440,Math.floor(w*.33)))
     return
   }
-  add('h1',rows.length?'What changed?':'Selected evidence')
-  if(!rows.length)selectedEvidence(pages)
+  add('h1','Analysis',head)
+  if(answers.children.length){
+    add('h2','Research answers')
+    pages.append(answers)
+  }
+  if(!rows.length||[...pair.values()].some(entry=>entry.last)){
+    if(rows.length)add('h2','Selected evidence')
+    add('p',pair.size?'Check the speaker, accounting basis and forecast period against each call.':'Choose excerpts in Compare to review the wording and sources here.').className='sourceHint'
+    add('button',pair.size?'Back to comparison':'Choose excerpts',head).onclick=()=>{location.hash='view-compare'}
+    const sources=add('div','')
+    sources.className='sourcePair'
+    for(const label of labels)if(pair.has(label))reviewSource(sources,label,pair.get(label).number,null,pair.get(label))
+  }
+  if(!rows.length&&!pair.size){
+    const suggestions=add('div','')
+    suggestions.id='analysisTopics'
+    for(const {phrase,question,counts} of matchedTopics().slice(0,3)){
+      const button=add('button',question,suggestions)
+      add('small','Earlier '+counts[0]+' · Later '+counts[1]+' matching lines',button)
+      button.onclick=()=>investigate(phrase)
+    }
+  }
+  if(rows.length)add('h2','AI comparisons')
   if(rows.length)add('p','Earlier → later. Check the original wording for differences in scope, period and accounting basis.')
   for(const note of findings.querySelectorAll('p'))add('p',note.textContent)
   for(const row of rows){
-    const label=row.firstElementChild.textContent
-    add('button','AI · '+label+row.dataset.change.slice(row.dataset.change.indexOf(' · '))).onclick=()=>inspect(row)
+    metricChart(row,pages)
+    const sources=add('div','')
+    sources.className='sourcePair'
     row.dataset.lines.split(',').forEach((number,i)=>{
-      add('small',labels[i]+' · Line '+number)
-      add('p',reports.get(labels[i]).lines[number-1])
+      reviewSource(sources,labels[i],Number(number),row.children[i+1].dataset.literal)
     })
   }
 }
@@ -1018,80 +1936,63 @@ window.addEventListener('beforeunload',event=>{
     event.returnValue=true
   }
 })
-window.addEventListener('hashchange',()=>{
-  showPage()
+function updateTranscriptHeading(){
+  if(main.dataset.view!=='transcript')return
+  const heading=pages.querySelector('h1')
+  const phrase=query.value.trim()
+  if(!phrase||query.closest('[hidden]'))return heading.removeAttribute('aria-label')
+  const counts=labels.map(label=>{
+    const count=reports.get(label).matchCount
+    return label+' '+count+(count===1?' match':' matches')
+  })
+  heading.setAttribute('aria-label',heading.textContent+'. '+phrase+'. '+counts.join('. ')+'.')
+}
+function focusView(){
   const heading=reports.size<2?document.querySelector('#intro h1'):
     pages.hidden?document.querySelector('#title'):pages.querySelector('h1')
   heading.tabIndex=-1
   heading.focus({preventScroll:true})
   window.scrollTo(0,0)
+  if(heading.getBoundingClientRect().bottom>innerHeight)heading.scrollIntoView({block:'center'})
+}
+document.querySelector('#skip').onclick=focusView
+window.addEventListener('hashchange',()=>{
+  if(saveStatus.querySelector('.confirmation'))saveStatus.replaceChildren()
+  showPage()
+  focusView()
 })
 const demoCalls=document.querySelector('#demoCalls')
-const demoFirst=document.querySelector('#demoFirst'),demoLast=document.querySelector('#demoLast')
-for(let q=1;q<=4;q++){
-  const link=document.createElement('a')
-  link.textContent='Q'+q
-  link.href='https://www.microsoft.com/en-us/investor/events/fy-2025/earnings-fy-2025-q'+q
-  link.target='_blank'
-  link.rel='noreferrer'
-  document.querySelector('#demoSources').append(link,' ')
-}
-if(connected){
-  document.querySelector('#demoPicker').hidden=false
-  document.querySelector('#demoHelp').textContent=document.documentElement.dataset.archive?'Loads two calls from your local archive. No AI request.':'Loads two calls from Microsoft Investor Relations. No AI request.'
-}
-demoFirst.onchange=()=>{
-  if(demoLast.selectedIndex<demoFirst.selectedIndex)demoLast.selectedIndex=demoFirst.selectedIndex
-}
-demoLast.onchange=()=>{
-  if(demoFirst.selectedIndex>demoLast.selectedIndex)demoFirst.selectedIndex=demoLast.selectedIndex
-}
-document.querySelector('#loadDemo').onclick=async()=>{
-  if(busy||uploads.some(input=>input.files.length))return
-  const quarters=[demoFirst.selectedIndex+1,demoLast.selectedIndex+2]
-  setBusy(true)
-  restoring=true
-  saveStatus.textContent='Loading Microsoft calls…'
-  try{
-    const response=await fetch('/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quarters})})
-    if(!response.ok)throw Error()
-    const {texts}=await response.json()
-    mode.value='local'
-    settingsChanged()
-    const origin=document.documentElement.dataset.archive?'Archive':'Microsoft IR'
-    await Promise.all(uploads.map((input,i)=>setFile(input,new File([texts[i]],'Microsoft Q'+quarters[i]+' FY2025 ['+origin+'].md'))))
-    if(reports.size!==2)throw Error()
-    query.value='cash flow'
-    query.dispatchEvent(new Event('input'))
-    saveStatus.textContent=''
-  }catch{
-    uploads.forEach(input=>setFile(input,null))
-    saveStatus.textContent='Unable to load the Microsoft calls. Try again or import your own files.'
-  }finally{
-    restoring=false
-    setBusy(false)
-  }
-}
+setupDemo()
 const uploads=[]
+const toggleFiles=document.querySelector('#toggleFiles')
+toggleFiles.onclick=()=>{
+  const open=toggleFiles.getAttribute('aria-expanded')!=='true'
+  toggleFiles.setAttribute('aria-expanded',String(open))
+  toggleFiles.textContent=open?'Hide files':'Change calls'
+}
+const undoReset=document.querySelector('#undoReset'),openSaved=document.querySelector('#openSaved')
+let previous=null
 function updateWorkspace(){
   const ready=reports.size===2
   main.classList.toggle('ready',ready)
+  if(!ready){toggleFiles.setAttribute('aria-expanded','false');toggleFiles.textContent='Change calls'}
   document.querySelector('#hint').textContent=reports.size===1?
-    'Add the '+(reports.has(labels[0])?'later':'earlier')+' call to compare.':'Add both transcripts to compare.'
+    'Add the '+(reports.has(labels[0])?'later':'earlier')+' call to compare.':''
   const started=uploads.some(input=>input.files.length)
+  if(started)previous=null
+  undoReset.hidden=!previous
+  openSaved.hidden=!copies.children.length||started&&!ready
   document.querySelector('#reuse').hidden=ready||!document.querySelector('#reuse option')
   demoCalls.hidden=started
   library.hidden=started||!copies.children.length
   document.querySelector('#reset').hidden=!started
   showChanges()
   if(!ready){
-    if(location.hash.startsWith('#view-'))history.replaceState(null,'',location.pathname+location.search)
+    if(!started&&location.hash.startsWith('#view-'))history.replaceState(null,'',location.pathname+location.search)
     return showPage()
   }
   showPage()
-  const heading=document.querySelector('#title')
-  heading.focus({preventScroll:true})
-  window.scrollTo(0,0)
+  if(!restoring)focusView()
 }
 function setFile(input,file){
   const transfer=new DataTransfer()
@@ -1099,12 +2000,29 @@ function setFile(input,file){
   input.files=transfer.files
   return input.onchange()
 }
-document.querySelector('#reset').onclick=()=>{
-  if(busy||!discardResults(true))return
+async function newComparison(){
+  if(busy||!discardResults(true))return false
+  const snapshot=reports.size===2?workspaceSnapshot():null
   query.value=''
   uploads.forEach(input=>setFile(input,null))
-  uploads[0].focus()
-  listCopies()
+  previous=snapshot
+  undoReset.hidden=!previous
+  if(previous)undoReset.focus()
+  else uploads[0].focus()
+  await listCopies()
+  return true
+}
+document.querySelector('#reset').onclick=newComparison
+undoReset.onclick=()=>openCopy(null,false,previous)
+openSaved.onclick=async()=>{
+  if(busy)return
+  if(reports.size===2&&!await newComparison())return
+  if(!library.hidden){
+    filterCopies.value=''
+    filterCopies.oninput()
+    filterCopies.focus()
+    library.scrollIntoView({block:'start'})
+  }
 }
 for(const label of labels){
   const drop=document.createElement('label')
@@ -1144,8 +2062,37 @@ for(const label of labels){
   broaden.hidden=note.hidden=true
   note.setAttribute('role','status')
   panel.append(broaden,note,extra)
-  let pending,additional=[]
+  let pending,broadenTimer,additional=[]
+  function showBroader(results){
+    additional=results
+    note.hidden=false
+    const weakCount=results.filter(row=>row.weak).length
+    note.textContent=!results.length?'No additional keyword matches.':weakCount===results.length?
+      'Only weak matches. Try a shorter phrase.':'Related results · Check the wording and period.'
+    const weakGroup=document.createElement('details')
+    if(weakCount){
+      weakGroup.className='weak'
+      const summary=document.createElement('summary')
+      summary.textContent='Weak matches ('+weakCount+') · Limited keyword overlap'
+      weakGroup.append(summary)
+      weakGroup.ontoggle=refreshSelectedLine
+    }
+    for(const {index,missing,weak} of results){
+      const row=lineRow(index,false)
+      if(missing.length){
+        const warning=document.createElement('span')
+        warning.className='missing'
+        warning.textContent='Missing terms · '+missing.join(', ')
+        row.prepend(warning)
+      }
+      if(weak)weakGroup.append(row)
+      else extra.append(row)
+    }
+    if(weakCount)extra.append(weakGroup)
+    refreshSelectedLine()
+  }
   function clearExtra(){
+    clearTimeout(broadenTimer)
     pending?.abort()
     pending=null
     additional=[]
@@ -1155,13 +2102,17 @@ for(const label of labels){
     broaden.textContent='Broaden search'
     broaden.setAttribute('aria-expanded','false')
   }
-  broaden.onclick=async()=>{
+  broaden.onclick=()=>{
+    clearTimeout(broadenTimer)
     if(pending)return
     if(!note.hidden){
       clearExtra()
       refreshSelectedLine()
       return
     }
+    return loadBroader()
+  }
+  async function loadBroader(){
     const request=new AbortController()
     pending=request
     broaden.setAttribute('aria-busy','true')
@@ -1175,19 +2126,7 @@ for(const label of labels){
       if(!response.ok)throw Error()
       const results=await response.json()
       if(request.signal.aborted)return
-      additional=results.map(r=>r.index)
-      note.textContent=results.length?'Keyword matches only. Verify the claim and period in the transcript.':'No additional keyword matches.'
-      for(const {index,missing} of results){
-        const row=lineRow(index,false)
-        if(missing.length){
-          const warning=document.createElement('span')
-          warning.className='missing'
-          warning.textContent='Missing terms · '+missing.join(', ')
-          row.prepend(warning)
-        }
-        extra.append(row)
-      }
-      refreshSelectedLine()
+      showBroader(results)
     }catch{
       if(!request.signal.aborted)note.textContent='Broader search unavailable. Try a shorter phrase.'
     }finally{
@@ -1201,16 +2140,35 @@ for(const label of labels){
   }
   controls.setAttribute('aria-label',label+' navigation')
   status.setAttribute('role','status')
+  const pinned=document.createElement('span')
+  pinned.className='sourcePosition'
   const size=10
   let lines=[],speakers=[],matches=[],start=0,pattern=null
   const jump=document.createElement('button')
   jump.className='selected-line'
   jump.hidden=true
   panel.append(jump)
+  const outside=document.createElement('button')
+  outside.className='outside'
+  outside.hidden=true
+  document.querySelector('#carryover').append(outside)
+  outside.onclick=()=>{
+    pair.delete(label)
+    updateSelection()
+    if(copyQuotes.disabled)query.focus()
+    else copyQuotes.focus()
+  }
   function refreshSelectedLine(){
     const selected=pair.get(label)
-    jump.hidden=!selected||matches.slice(start,start+size).includes(selected.number-1)||additional.includes(selected.number-1)
-    if(!jump.hidden)jump.textContent='Selected line '+selected.number+' is not shown · Jump to line'
+    const range=selected&&lineRange(selected.number,selected.last)
+    pinned.textContent=selected?'Selected · '+range:''
+    const expanded=selected&&additional.some(row=>row.index===selected.number-1&&(!row.weak||extra.querySelector('details[open]')))
+    outside.hidden=!selected||!pattern||matches.includes(selected.number-1)||expanded
+    if(!outside.hidden)outside.textContent=label+' · '+range+' outside this search · Clear'
+    const instruction=document.querySelector('#pairHint')
+    if(instruction)instruction.textContent=pairHint()
+    jump.hidden=!selected||matches.slice(start,start+size).includes(selected.number-1)||expanded
+    if(!jump.hidden)jump.textContent='Selected · '+range+' · Jump to line'
   }
   jump.onclick=()=>{
     const selected=pair.get(label)
@@ -1219,9 +2177,7 @@ for(const label of labels){
     if(speaker.value&&speakers[i]!==speaker.value)resetSpeaker()
     if(!matches.includes(i)){
       query.value=''
-      const visibleSearch=pages.querySelector('input[type=search]')
-      if(visibleSearch){visibleSearch.value='';visibleSearch.oninput()}
-      else query.dispatchEvent(new Event('input'))
+      query.dispatchEvent(new Event('input'))
     }
     search(i)
     list.querySelector('input:checked')?.focus()
@@ -1245,6 +2201,9 @@ for(const label of labels){
     position=target===undefined?0:Math.max(0,matches.indexOf(target))
     start=Math.floor(position/size)*size
     render()
+    if(!matches.length&&!broaden.hidden&&!restoring&&reports.size===2){
+      broadenTimer=setTimeout(loadBroader,350)
+    }
   }
   function select(i,source="manual"){
     if(source==="manual"&&pair.get(label)&&pair.get(label).source!=="manual"){
@@ -1262,6 +2221,7 @@ for(const label of labels){
       const p=document.createElement('p')
       const n=document.createElement('small')
       n.textContent='Line '+(i+1)+(speakers[i]?' · '+speakers[i]:'')
+      addTiming(n,lines[i])
 
       const pick=document.createElement('label')
       const radio=document.createElement('input')
@@ -1275,9 +2235,8 @@ for(const label of labels){
           row.setAttribute('aria-current','true')
           updateNavigation()
         }
-        select(i)
-        document.querySelector('#preview').open=true
-        revealPassage(pair.size===1?0:labels.indexOf(label))
+        if(pair.get(label)?.number!==i+1)select(i)
+        if(pair.size===2)revealPassage(labels.indexOf(label))
       }
       n.prepend(radio)
       const match=exact&&pattern?.exec(lines[i])
@@ -1296,8 +2255,8 @@ for(const label of labels){
     clearExtra()
     const content=document.createDocumentFragment()
     for(const i of matches.slice(start,start+size))content.append(lineRow(i,true))
-    updateNavigation()
     list.replaceChildren(content)
+    updateNavigation()
     list.scrollTop=0
     refreshSelectedLine()
   }
@@ -1305,10 +2264,13 @@ for(const label of labels){
     broaden.hidden=!connected||!pattern||position+1<matches.length||
       query.value.trim().length>512||!/[\p{L}\p{N}]/u.test(query.value)
     if(broaden.hidden)clearExtra()
-    if(pattern)status.textContent=matches.length?'Matching line '+(position+1)+' of '+matches.length:'No literal match. Try different wording or check the speaker filter.'
-    else status.textContent=matches.length?
-      (start+1)+'–'+Math.min(start+size,matches.length)+' of '+matches.length+' lines':
-      speaker.value?'No matches. Change the speaker filter.':'No readable lines.'
+    if(pattern)status.textContent=matches.length?'Match '+(position+1)+' of '+matches.length+' · Line '+(matches[position]+1):broaden.hidden?'No literal match. Try different wording or check the speaker filter.':'No literal match.'
+    else if(matches.length){
+      const end=start+list.children.length
+      status.textContent='Rows '+(start+1)+'–'+end+' of '+matches.length+' · '+lineRange(matches[start]+1,matches[end-1]+1)
+    }else status.textContent=speaker.value?'No matches. Change the speaker filter.':'No readable lines.'
+    status.append(pinned)
+    updateTranscriptHeading()
     controls.hidden=matches.length<=(pattern?1:size)
     prev.textContent=pattern?'Previous match':'Previous'
     next.textContent=pattern?'Next match':'Next'
@@ -1337,11 +2299,18 @@ for(const label of labels){
       if(!data.trim())return reject('This file is empty. Choose another transcript.')
       if((busy&&!restoring)||!discardResults(true))return reject()
     }
+    if(file&&!reports.size)history.replaceState(null,'','#view-overview')
     savedComparison=savedAnswer=null
     accepted=null
     saveStatus.textContent=''
     researchLog.length=0
+    askMode.textContent='Ask AI'
+    for(const panel of document.querySelectorAll('#research details, #evidence details, #connected details'))panel.open=false
     answers.replaceChildren()
+    devResults.replaceChildren()
+    devForm.open=false
+    devForm.hidden=!connected
+    resetDevelopmentConsent()
     ask.value=''
     resetResearchConsent()
     pair.clear()
@@ -1367,17 +2336,41 @@ for(const label of labels){
       for(const name of names)speaker.add(new Option(name,name))
       speaker.hidden=!names.length
       search()
-      reports.set(label,{lines,reveal:(i,quote)=>{
+      reports.set(label,{lines,origin:demoSourceFor(lines),speakers,locate:search,notes:new Map(),get matchCount(){return matches.length},get broader(){return additional},
+      restoreBroader(rows){
+        if(!pattern)return
+        position=Math.max(0,matches.length-1)
+        start=Math.floor(position/size)*size
+        render()
+        broaden.hidden=false
+        broaden.textContent='Hide broader results'
+        broaden.setAttribute('aria-expanded','true')
+        showBroader(rows)
+      },reveal:(i,quote,{offset:firstOffset,timing})=>{
         resetSpeaker()
         search(i)
-        const target=list.querySelectorAll('input')[matches.indexOf(i)-start]
-        const pick=target.closest('label')
-        const text=lines[i],at=text.indexOf(quote)
-        const mark=document.createElement('mark')
-        mark.textContent=quote
-        pick.replaceChildren(pick.firstElementChild,text.slice(0,at),mark,text.slice(at+quote.length))
-        target.focus()
-        mark.scrollIntoView({block:'center'})
+        const parts=quote.split('\n').map((part,k)=>({part,index:i+k})).filter(({part})=>part.trim())
+        const offset=matches.indexOf(i)-start
+        for(let k=size-offset;k<parts.length;k++)list.append(lineRow(parts[k].index,true))
+        updateNavigation()
+        const highlighted=document.createElement('span')
+        highlighted.className='sourcePosition'
+        highlighted.id='highlighted-'+labels.indexOf(label)
+        highlighted.textContent='Highlighted · '+lineRange(i+1,parts.at(-1).index+1)
+        passageTiming(highlighted,{line:quote,timing})
+        status.insertBefore(highlighted,pinned)
+        const targets=list.querySelectorAll('input')
+        parts.forEach(({part,index},k)=>{
+          const pick=targets[offset+k].closest('label')
+          pick.querySelector('.timing')?.remove()
+          targets[offset+k].setAttribute('aria-describedby',highlighted.id)
+          const text=lines[index],at=k?0:firstOffset??(parts.length>1?text.length-part.length:text.indexOf(part))
+          const mark=document.createElement('mark')
+          mark.textContent=part
+          pick.replaceChildren(pick.firstElementChild,text.slice(0,at),mark,text.slice(at+part.length))
+        })
+        targets[offset].focus()
+        list.querySelector('mark').scrollIntoView({block:'center'})
       },resetSpeaker,file:file.name,refreshSelectedLine,select:(i,source)=>{
         select(i,source)
         search(i)
@@ -1392,6 +2385,12 @@ for(const label of labels){
   }
   query.addEventListener('input',()=>{if(lines.length)search()})
 }
+function confirmSave(message){
+  const confirmation=document.createElement('span')
+  confirmation.className='confirmation'
+  confirmation.textContent=message
+  saveStatus.replaceChildren(confirmation)
+}
 const saveCopy=document.querySelector('#saveCopy'),saveDialog=document.querySelector('#saveDialog')
 const saveStatus=document.querySelector('#saveStatus'),copyName=document.querySelector('#copyName')
 const library=document.querySelector('#library'),copies=document.querySelector('#copies')
@@ -1401,6 +2400,7 @@ if(deviceLibrary){
   document.querySelector('#destination').hidden=false
   const browserNote=storageNote.textContent
   saveWhere.onchange=()=>{
+    document.querySelector('#commitCopy').textContent=saveWhere.value==='browser'?'Save in this browser':'Save on this computer'
     storageNote.textContent=saveWhere.value==='browser'?browserNote:
       'Stored in local files outside this browser. Anyone with access to the running local reader can open or delete these copies.'
   }
@@ -1512,7 +2512,7 @@ const fields=labels.map(label=>{
   })
 })
 function suggestLabels(filename){
-  const base=filename.replace(/\.[^.]+$/,'').replace(/ \[(Archive|Microsoft IR)\]$/,'').replace(/[_·–—-]+/g,' ').trim()
+  const base=filename.replace(/\.[^.]+$/,'').replace(/ \[[^\[\]]+\]$/,'').replace(/[_·–—-]+/g,' ').trim()
   const match=base.match(/^(.+?)\s+(Q[1-4]\s*(?:FY\s*)?20\d\d|(?:FY\s*)?20\d\d\s*Q[1-4]|FY\s*20\d\d)(?:\s+(?:earnings call|transcript))*$/i)
   return match?[match[1].trim().slice(0,80),match[2].toUpperCase()]:['','']
 }
@@ -1538,30 +2538,41 @@ saveCopy.onclick=()=>{
     saveStatus.textContent='To save in this browser, open EarningsTrace from a local file, localhost or HTTPS.'
     return
   }
-  copyName.value=labels.map(label=>reports.get(label).file).join(' → ').slice(0,140)
   fields.forEach(([company,period],i)=>{
     const call=reports.get(labels[i])
     ;[company.value,period.value]=call.tags||suggestLabels(call.file)
   })
-  callLabels.open=true
+  copyName.value=fields.map(([company,period],i)=>period.value?
+    [period.value,company.value].filter(Boolean).join(' '):reports.get(labels[i]).file).join(' → ').slice(0,140)
+  callLabels.open=false
   saveDialog.showModal()
   copyName.select()
 }
 document.querySelector('#cancelCopy').onclick=()=>saveDialog.close()
+function workspaceSnapshot(){
+  const selected=document.querySelector('button[data-change][aria-pressed=true]')
+  return {
+    version:2,files:labels.map(label=>{
+      const call=reports.get(label)
+      return {name:call.file,tags:call.tags,text:call.lines.join('\n')}
+    }),
+    selection:labels.map(label=>{
+      const entry=pair.get(label)
+      if(!entry?.last)return entry?.number??null
+      const {number,last,offset,until,timing}=entry
+      return {number,last,offset,until,timing}
+    }),
+    notes:labels.map(label=>Array.from(reports.get(label).notes)),
+    metric:selected&&[selected.parentElement.id,selected.dataset.change,selected.dataset.lines],
+    comparison,comparisonVersion:1,researchLog:researchLog.slice(),mode:mode.value,model:model.value,reviewer:reviewer.value,
+    ...searchSnapshot(),view:main.dataset.view||'compare'
+  }
+}
 document.querySelector('#commitCopy').onclick=async()=>{
   const name=copyName.value.trim()
   if(!name){copyName.focus();return}
-  const selected=document.querySelector('button[data-change][aria-pressed=true]')
-  const snapshot={
-    version:2,files:labels.map((label,i)=>{
-      const call=reports.get(label)
-      return {name:call.file,tags:fields[i].map(input=>input.value.trim()),text:call.lines.join('\n')}
-    }),
-    selection:labels.map(label=>pair.get(label)?.number??null),
-    metric:selected&&[selected.parentElement.id,selected.dataset.change,selected.dataset.lines],
-    comparison,comparisonVersion:1,researchLog,mode:mode.value,model:model.value,reviewer:reviewer.value,
-    search:query.value,view:main.dataset.view||'compare'
-  }
+  const snapshot=workspaceSnapshot()
+  snapshot.files.forEach((file,i)=>file.tags=fields[i].map(input=>input.value.trim()))
   saveDialog.close()
   setBusy(true)
   try{
@@ -1574,7 +2585,9 @@ document.querySelector('#commitCopy').onclick=async()=>{
     clearCopy()
     savedComparison=comparison
     savedAnswer=researchLog.at(-1)
-    saveStatus.textContent='Saved “'+name+'” '+(device?'on this computer':'in this browser')+'. Open it from New comparison.'
+    confirmSave('Saved “'+name+'” '+(device?'on this computer':'in this browser')+'.')
+    showPage()
+    await listCopies()
   }catch{
     saveStatus.textContent='Could not save. Check storage permissions and available space. Your workspace is still open.'
   }finally{setBusy(false)}
@@ -1617,22 +2630,27 @@ async function listCopies(){
     }
     filterCopies.oninput()
     library.hidden=!keys.length||uploads.some(input=>input.files.length)
+    openSaved.hidden=!keys.length||reports.size===1
   }catch{saveStatus.textContent='Saved workspaces are unavailable in this browser.'}
 }
-async function openCopy(key,local){
+async function openCopy(key,local,undo){
   if(busy||uploads.some(input=>input.files.length))return
   restoring=true
   setBusy(true)
   library.inert=true
   try{
-    const saved=local?await deviceRequest('open',{id:key[1]}):await storage('get',key)
+    const saved=undo??(local?await deviceRequest('open',{id:key[1]}):await storage('get',key))
     if(![1,2].includes(saved?.version)||saved.files.length!==2||!saved.files.every(f=>typeof f.text==='string'&&f.text.trim()))throw Error()
     const lines=saved.files.map(f=>f.text.split('\n'))
-    for(const {item} of saved.researchLog){
+    for(const {item,kind} of saved.researchLog){
       for(const [i,side] of ['earlier','later'].entries()){
         for(const ref of item[side]){
           for(const citation of [ref,ref.context].filter(Boolean)){
-            if(!lines[i][citation.index]?.includes(citation.quote))throw Error()
+            const {index,quote}=citation
+            const parts=quote.split('\n')
+            if(!Number.isInteger(index)||index<0||parts.some(part=>!part.trim())||
+              parts.length>(kind==='developments'?(/^[A-Z][a-z]+$/.test(parts[0])?5:4):1)||
+              !lines[i].slice(index,index+parts.length).join('\n').includes(quote))throw Error()
           }
         }
       }
@@ -1647,28 +2665,34 @@ async function openCopy(key,local){
     }
     settingsChanged()
     const calls=labels.map(label=>reports.get(label))
+    if(saved.notes)calls.forEach((call,i)=>call.notes=new Map(saved.notes[i]))
     const oldComparison=saved.comparison&&saved.comparisonVersion!==1
     if(saved.comparison&&!oldComparison)renderComparison(saved.comparison,calls)
-    for(const entry of saved.researchLog)showAnswer(entry.item,entry.modelName)
+    for(const entry of saved.researchLog)showAnswer(entry.item,entry.modelName,entry.kind)
     pair.clear()
     updateSelection()
     const row=saved.metric&&[...document.querySelectorAll('button[data-change]')].find(b=>
       b.parentElement.id===saved.metric[0]&&b.dataset.change===saved.metric[1]&&b.dataset.lines===saved.metric[2])
     for(const radio of document.querySelectorAll('#reader input:checked'))radio.checked=false
     if(row)row.onclick()
-    else saved.selection.forEach((number,i)=>{if(number!==null)calls[i].select(number-1,'manual')})
-    query.value=saved.search
-    query.dispatchEvent(new Event('input'))
-    history.replaceState(null,'','#view-'+saved.view)
+    else saved.selection.forEach((entry,i)=>{
+      if(entry===null)return
+      if(Number.isInteger(entry))calls[i].select(entry-1,'manual')
+      else pinPassage(labels[i],passageAt(labels[i],entry))
+    })
+    restoreSearch(saved)
+    if(undo)history.replaceState(null,'','#view-'+saved.view)
     showPage()
-    if(saved.view==='transcript'&&researchLog.length){
-      research.querySelector('details').open=true
-      document.querySelector('#qa').open=true
+    focusView()
+    if(undo){
+      saveStatus.textContent='Comparison restored. Save a workspace to keep it after closing.'
+      return
     }
     savedComparison=comparison
     savedAnswer=researchLog.at(-1)
-    saveStatus.textContent='Opened “'+key[2]+'”. '+(oldComparison?'Earlier AI figures were set aside. Check the original excerpts.':saved.metric&&!row?
-      (saved.metric[0]==='metrics'?'Restored the original excerpts without automatic figures.':'The previous metric no longer passes source checks. Select another comparison.'):'Save again to keep a new copy.')
+    if(!oldComparison&&(!saved.metric||row))confirmSave('Opened “'+key[2]+'”. Save again to keep a new copy.')
+    else saveStatus.textContent='Opened “'+key[2]+'”. '+(oldComparison?'Earlier AI figures were set aside. Check the original excerpts.':
+      (saved.metric[0]==='metrics'?'Restored the original excerpts without automatic figures.':'The previous metric no longer passes source checks. Select another comparison.'))
   }catch{
     uploads.forEach(input=>setFile(input,null))
     saveStatus.textContent='Could not open this copy. It may have been deleted or saved in an incompatible format.'

@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -14,7 +15,7 @@ def prepare(path):
     evidence = {}
     for label, row in zip(("Earlier call", "Later call"), rows[1:]):
         fields = row.split("\t")
-        if (len(fields) != 4 or fields[0] != label or not fields[2].isdecimal()
+        if (len(fields) != 4 or fields[0] != label or not re.fullmatch(r'\d+(?:–\d+)?', fields[2])
                 or not fields[3].strip() or len(fields[3]) > 4000):
             raise ValueError("Use two EarningsTrace excerpts of up to 4,000 characters each.")
         evidence[label] = fields[3]

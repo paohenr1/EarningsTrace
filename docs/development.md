@@ -1,16 +1,34 @@
 # Development
 
-Start with [the quick start](../README.md#quick-start). The browser opens `web/index.html` and loads `web/import.html`. The optional loopback server in `core/analysis.py` uses `core/providers.py` for AI connections and `core/workspaces.py` for local saves. Run the following checks from the repository root.
+Start with [the quick start](../README.md#quick-start). The browser opens `web/index.html` and loads `web/import.html`. The optional loopback server in `core/analysis.py` uses `core/providers.py` for AI connections and `core/workspaces.py` for local saves.
 
-Run `python -B tests/providers.py` to check the four provider routes against simulated responses, including model selection, stale sessions, source validation, usage and request caps. The tests use loopback HTTP and a simulated keyring. No paid requests are required.
+## Run the checks
 
-Run `python -B tests/workspaces.py` for computer and browser saves, reuse, concurrent writes, deletion retries, backup restore and integrity checks. It uses temporary Chrome profiles and a temporary library. Keep the database and transcript files together on local disk. Use the [backup command](reader.md#back-up-computer-saves) to capture a consistent snapshot while the reader is running.
+Use Python 3.10 or newer and Chrome or Chromium. If detection fails, set `CHROME` to your browser executable. Run these commands from the repository root in a clean checkout.
 
-Run `python -B tests/analysis.py` to exercise the full-call reader in Chrome against a temporary loopback server with a simulated model. No API key or paid calls are needed.
+```sh
+python -B tests/providers.py
+python -B tests/browser.py
+python -B tests/analysis.py
+python -B tests/workspaces.py
+```
 
-Run `python -B tests/browser.py` from the root with Python 3.10+ and Chrome or Chromium installed. Set the CHROME environment variable to point at your browser executable if detection fails.
+The suites use simulated provider responses and temporary browser profiles. They require no API key or paid requests.
 
-Enable the repository guard with `git config --local core.hooksPath .githooks`. It checks the complete staged file list against an explicit list of public files. Review additions before extending the list. The hook runs locally and can be bypassed. Always review the staged diff before sharing changes.
+- **Providers** checks model selection, stale sessions, source validation, usage and request caps.
+- **Browser** covers the offline reader, keyboard navigation, layouts and exports.
+- **Analysis** exercises the Python reader in Chrome against a local server.
+- **Workspaces** tests saves, concurrent writes, deletion retries and [backup and restore](reader.md#back-up-computer-saves) using a temporary library.
+
+## Before sharing changes
+
+Enable the repository guard with `git config --local core.hooksPath .githooks`. Run `sh .githooks/pre-commit` to check the staged snapshot manually. The same guard runs in the Reader checks workflow. Private repositories require a manual workflow run.
+
+- Review every new file before extending the public file list.
+- Supply transcripts through the importer. The guard rejects literal private workspace paths and common personal directories in `core/` and `web/`.
+- Keep demo source recognition in `web/demo.js`. The Python demo fetcher is `microsoft_call` in `core/analysis.py`. General citation and export code uses metadata from the imported report.
+- The guard flags direct string comparisons on issuer fields and literal filename prefix checks outside `web/demo.js`. For example, `company === 'Example'` fails. Comparing two inputs such as `company === selectedCompany` is allowed. Review aliases, computed paths and indirect lookups manually.
+- Run `python -B tests/browser.py` to verify source links, missing metadata, varying fiscal periods and unfamiliar issuers. Local hooks can be bypassed, so inspect the staged diff before sharing.
 
 Keep synthetic transcripts inside tests only. Ship the reader without bundled calls. Keep original customer files and environment settings outside the tracked tree. Run the browser checks from a clean checkout to confirm all required assets are included.
 

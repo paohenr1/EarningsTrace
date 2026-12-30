@@ -185,7 +185,87 @@ assert not relative_result(dated,line='We did not say '+relative)
 assert not relative_result(dated,line=relative+' '+relative)
 
 payload,_=analysis.prepare(qa_calls,question='')
+brief,_=analysis.prepare(qa_calls,question='',developments=True)
+def brief_result(claim):
+    item=dict(qa_item,earlier=[cite(0,'Revenue rose 10%.',claim)])
+    return analysis.research([['Revenue rose 10%.'],qa_calls[1]],brief,'',False,
+                             lambda _:json.dumps(dict(items=[item])))['items']
+assert brief_result('Q3 revenue rose 10%.')[0]['earlier']==[dict(index=0,quote='Revenue rose 10%.',claim='')]
+assert not brief_result('Q3 revenue rose 20%.')
+wrapped = dict(qa_item,earlier=[cite(0,'Backlog more than doubled')])
+complete = dict(qa_item,earlier=[cite(0,'Sales rose. Backlog','Sales rose.')])
+assert analysis.research([['Sales rose. Backlog','more than doubled.'],qa_calls[1]],brief,'',False,
+                         lambda _:json.dumps(dict(items=[complete])))['items'][0]['earlier'][0]['quote']=='Sales rose.'
+def span_result(lines,item=wrapped):
+    return analysis.research([lines,qa_calls[1]],brief,'',False,lambda _:json.dumps(dict(items=[item])))['items']
+assert span_result(['Backlog more than doubled','year over year.'])[0]['earlier']==[
+    dict(index=0,quote='Backlog more than doubled\nyear over year.',claim='')]
+full = dict(qa_item,earlier=[cite(0,'Revenue grew 15% to $20 billion.')])
+assert span_result(['Revenue grew','15% to $20','billion.'],full)[0]['earlier'][0]['quote']=='Revenue grew\n15% to $20\nbillion.'
+for gap in ['', 'Operator:', 'Analyst: Why?', 'but declined', '## Discussion']:
+    assert not span_result(['Revenue grew',gap,'15% to $20 billion.'],full)
+assert not span_result(['Revenue grew','15% to $21 billion.'],full)
+assert not span_result(['Other words','Revenue grew 15% to $20 billion.'],full)
+shifted = dict(qa_item,earlier=[cite(1,'the company reported sales of $20 million.')])
+wrapped_sales = ['Prior results. The','company reported','sales of','$20','million.']
+assert span_result(wrapped_sales,shifted)[0]['earlier'][0]['quote']=='The\ncompany reported\nsales of\n$20\nmillion.'
+assert span_result(wrapped_sales,shifted)[0]['earlier'][0]['index']==0
+for prefix in ['Prior results. Our','Prior results.','Operator: The','Not the','']:
+    assert not span_result([prefix,*wrapped_sales[1:]],shifted)
+assert not span_result([*wrapped_sales[:3],'-$20','million.'],shifted)
+assert not span_result(['The company reported sales of $20 million. The',*wrapped_sales[1:]],shifted)
+assert not span_result(['The','company reported','sales of','','$20 million.'],shifted)
+assert not span_result(['The','company reported','sales of','$20','million.'],dict(shifted,earlier=[cite(1,'the company reported sales of $21 million.')]))
+assert analysis.statement_type('Management now estimates annual savings of $20 million.')=='Forecast'
+assert not span_result(['Revenue','grew','15%','to $20','billion.'],full)
+assert not span_result(['Backlog more than doubled','year over'])
+for source, proposed in [('Sales rose on a currencyneutral basis.', 'Sales rose on a currency-neutral basis.'),
+                         ('Our e-commerce costs fell.', 'Our ecommerce costs fell.')]:
+    proposal = dict(qa_item, earlier=[cite(0,proposed)])
+    assert span_result([source],proposal)[0]['earlier'][0]['quote']==source
+    assert not span_result([source+' '+proposed],proposal)
+for source, proposed in [('Sales fell -10% in ecommerce.', 'Sales fell 10% in e-commerce.'),
+                         ('We will resign.', 'We will re-sign.')]:
+    assert not span_result([source],dict(qa_item,earlier=[cite(0,proposed)]))
+us = dict(qa_item,earlier=[cite(0,'We completed U.S. remediation work.')])
+assert span_result(['We completed U.S.','remediation work.'],us)[0]['earlier'][0]['quote']=='We completed U.S.\nremediation work.'
+for following in ['Operator: Next question.', 'Revenue grew.', '## New speaker']:
+    assert not span_result(['We operate in the U.S.',following],
+                           dict(qa_item,earlier=[cite(0,'We operate in the U.S. '+following)]))
+marked = dict(qa_item,earlier=[cite(0,'** Revenue grew 15%.','Revenue grew 15%.')])
+assert span_result(['**\u00a0**Revenue grew 15%.'],marked)[0]['earlier'][0]['quote']=='Revenue grew 15%.'
+assert not span_result(['**\u00a0**Revenue grew 16%.'],marked)
+for boundary in ['Operator:', 'Jane Doe', 'CFO: Revenue', '## Discussion', 'Analyst']:
+    assert not span_result(['Demand rose',boundary,'during the quarter.'],
+        dict(qa_item,earlier=[cite(0,f'Demand rose {boundary} during the quarter.')]))
 invalid=dict(qa_item,question='Follow-up?',later=[])
+def developments(*topics):
+    calls = [[topic[side] for topic in topics] for side in (1,2)]
+    items = [dict(question=name,earlier=[cite(i,a)],later=[cite(i,b)]) for i,(name,a,b) in enumerate(topics)]
+    return analysis.research(calls,brief,'',False,lambda _:json.dumps(dict(items=items)))['items']
+
+sales=('Cloud revenue','Cloud revenue grew 12% in Q1.','Cloud revenue grew 15% in Q2.')
+forecast=('Cloud margin outlook','We expect margins of 30% in Q2.','Margins are anticipated to reach 32% in Q3.')
+assert not developments(('Mixed periods',sales[1],forecast[2]))
+assert not developments(('Outlook',forecast[1],'Revenue grew 12% and we expect 14% next quarter.'))
+assert not developments(('Outlook',forecast[1],'We expect 14% growth. Revenue grew 12%.'))
+assert analysis.statement_type('Our previous guidance was 10%.')=='Management commentary'
+assert analysis.statement_type('The year was 2020.')=='Management commentary'
+assert analysis.statement_type('We had constant currency sales growth of 12.4%.')=='Reported results'
+assert analysis.statement_type('We expect sales growth of 12.4%.')=='Forecast'
+assert analysis.statement_type('Automation drove a 40% reduction in delivery costs.')=='Reported results'
+assert analysis.statement_type('We expect a 40% reduction in delivery costs.')=='Forecast'
+assert analysis.statement_type('Our target is sales growth of 12.4%.')!='Reported results'
+assert analysis.statement_type('We saw sales growth of 12.4% and expect 9%.')=='Mixed'
+assert not developments(('Costs','Costs declined 10%.','We plan to reduce costs.'))
+assert developments(('Margins','Margins were 30% as expected.','Margins rose to 32%.'))[0]['timing']==['Reported results']*2
+assert developments(('Capacity','We are scaling production.','We delivered $2 billion of orders.'))[0]['timing']==['Management commentary','Reported results']
+assert [item['timing'] for item in developments(sales,('Revenue growth in Cloud',*sales[1:]),forecast)]==[
+    ['Reported results']*2,['Forecast']*2]
+assert len(developments(sales,('Cloud performance','Cloud revenue grew 12% in Q1, led by services.',
+                               'Cloud revenue grew 15% in Q2, led by services.')))==2
+assert len(developments(sales,('Cloud sales','Total cloud revenue grew 12% in Q1.',
+                               'Total cloud revenue grew 15% in Q2.')))==1
 first=json.dumps(dict(items=[qa_item,qa_item,invalid]))
 for retry, replies, expected in [
     (False,[first],1),
@@ -219,6 +299,11 @@ for primary in analysis.MODELS:
 
 def simulate(self, payload):
     requests.append(payload)
+    if payload['text']['format']['name']=='developments':
+        item=dict(question='Net income',earlier=[cite(1,'Net income was $26.8 billion.')],
+                  later=[cite(9,'Net income was $15.8 billion for the quarter.')])
+        return json.dumps(dict(items=[item,dict(item,question='Margin',later=[cite(1,'Wrong line')]),
+                                      dict(item,question='Growth of 99%')]))
     if payload['text']['format']['name']=='research':
         data=json.loads(payload['input'])
         if 'questions' in data:
@@ -262,7 +347,7 @@ window.onload=async()=>{
     const inputs=document.querySelectorAll('input[type=file]')
     async function load(i){
       const files=new DataTransfer()
-      files.items.add(new File([(i?'Welcome to our Q3 2026 financial results conference call.':'CFO')+'\nNet income was $'+(i?'15.8':'26.8')+' billion.'],'private-'+i+'.txt'))
+      files.items.add(new File([(i?'Welcome to our Q3 2026 financial results conference call.':'CFO')+'\nNet income was $'+(i?'15.8':'26.8')+' billion.'+(i?'\nOther remarks.'.repeat(7)+'\nNet income was $15.8 billion\nfor the quarter.':'')],'private-'+i+'.txt'))
       inputs[i].files=files.files
       await inputs[i].onchange()
     }
@@ -279,13 +364,16 @@ window.onload=async()=>{
       demoFirst.selectedIndex=i
       demoLast.selectedIndex=j-1
       await document.querySelector('#loadDemo').onclick()
-      check(reports.size===2&&query.value==='cash flow'&&mode.value==='local','demo load')
+      check(document.activeElement===pages.querySelector('h1'),'demo focuses Overview')
+      check(reports.size===2&&!query.value&&main.dataset.view==='overview'&&mode.value==='local','demo starts without a seeded search')
       check(labels.every((label,k)=>reports.get(label).lines[0]==='Cash flow Q'+([i,j][k]+1)),'selected quarters')
       document.querySelector('#reset').click()
     }
     await load(0)
     await load(1)
     check(mode.value==='local'&&analysis.hidden,'default local')
+    history.replaceState(null,'','#view-compare')
+    showPage()
     mode.value='ai'
     await mode.onchange()
     check(!analysis.hidden&&!estimate.disabled&&model.value==='gpt-6-luna'&&!reviewer.value,'estimate ready')
@@ -318,6 +406,23 @@ window.onload=async()=>{
     check([...document.querySelectorAll('#preview mark')].map(m=>m.textContent).join('|')===
       '$26.8 billion|$15.8 billion','source highlights')
     check(document.querySelector('#preview').innerText.includes('Line 2')&&!download.disabled,'evidence')
+    document.querySelector('#quoteJumps button:last-child').click()
+    check(document.activeElement.querySelector('mark')?.textContent==='$15.8 billion','jump to later amount')
+    history.replaceState(null,'','#view-overview')
+    showPage()
+    const overviewMetric=document.querySelector('#verifiedMetrics .metricChart')
+    check(overviewMetric.innerText.includes('26.8')&&overviewMetric.innerText.includes('15.8'),'overview uses reviewed amounts')
+    overviewMetric.click()
+    check(pages.hidden&&document.querySelector('#preview mark').textContent==='$26.8 billion','overview metric opens matching evidence')
+    history.replaceState(null,'','#view-analysis')
+    showPage()
+    const bars=document.querySelectorAll('.metricChart .trackBar')
+    const ratio=bar=>parseFloat(getComputedStyle(bar,'::before').width)/bar.getBoundingClientRect().width
+    check(bars.length===2&&Math.abs(ratio(bars[0])-1)<.01&&Math.abs(ratio(bars[1])-15.8/26.8)<.01,'amount chart scale')
+    check([...document.querySelectorAll('.sourcePair mark')].map(m=>m.textContent).join('|')===
+      '$26.8 billion|$15.8 billion','chart linked amounts')
+    document.querySelector('.metricChart').click()
+    check(pages.hidden&&document.querySelector('#preview mark').textContent==='$26.8 billion','chart to evidence')
     window.confirm=()=>false
     mode.value='local'
     await mode.onchange()
@@ -343,10 +448,22 @@ window.onload=async()=>{
     consent.click()
     await send.onclick()
     check(findings.textContent.includes('Review failed')&&findings.textContent.includes('−$11B'),'fallback')
-    history.pushState(null,'','#view-transcript')
+    history.pushState(null,'','#view-compare')
     showPage()
-    research.querySelector('details').open=true
-    document.querySelector('#qa').open=true
+    query.value='margin'
+    query.dispatchEvent(new Event('input'))
+    askMode.click()
+    check(document.activeElement===ask&&document.getElementById(ask.getAttribute('aria-describedby')).innerText.includes('both full calls and your question to OpenAI'),'provider disclosure on question focus')
+    check(ask.getClientRects().length&&qaConfirm.hidden&&qaSend.disabled,'ask mode starts without approval')
+    ask.value='Compare revenue'
+    ask.oninput()
+    findMode.click()
+    check(document.activeElement===query&&document.getElementById(query.getAttribute('aria-describedby')).innerText.includes('on this device'),'Find announces local scope')
+    check(query.value==='margin'&&query.getClientRects().length,'Find keeps local search separate')
+    askMode.click()
+    check(ask.value==='Compare revenue','Ask AI keeps separate question')
+    ask.value=''
+    ask.oninput()
     await qaEstimate.onclick()
     check(!qaConfirm.hidden&&qaSend.disabled&&qaStatus.textContent.includes('with Terra'),'research estimate')
     qaConsent.click()
@@ -367,9 +484,12 @@ window.onload=async()=>{
     check(answers.querySelectorAll('button').length===4 &&
       answers.querySelector('button').textContent.includes('Line 2'),'source labels use one-based lines')
     answers.querySelector('button').click()
+    check(main.dataset.view==='transcript'&&query.getClientRects().length,'Compare answer opens transcript Find')
     check(document.activeElement.closest('p').textContent.includes('$26.8 billion'),'source jump')
+    askMode.click()
     answers.querySelectorAll('button')[1].click()
     check(document.activeElement.closest('p').querySelector('mark').textContent==='$15.8 billion','later quote jump')
+    askMode.click()
     ask.value='What happened to earnings?'
     qaModel.value='gpt-6.1-terra'
     qaModel.onchange()
@@ -379,12 +499,54 @@ window.onload=async()=>{
     check(answers.children.length===3&&answers.firstChild.textContent.includes(ask.value),'custom question')
     const latest=answers.firstChild
     check(latest.textContent.includes('Call period only')&&!latest.textContent.includes('Q3 net income'),'no unsupported inference')
+    history.replaceState(null,'','#view-analysis')
+    showPage()
+    check(pages.contains(latest)&&latest.querySelector('.answerPair .later').innerText.includes('$15.8 billion'),'research answer available in Analysis')
+    history.replaceState(null,'','#view-compare')
+    showPage()
+    check(document.querySelector('#qa').contains(latest)&&answers.children.length===3,'research preserved on return to Compare')
     const links=latest.querySelectorAll('button')
     links[1].click()
     check(document.activeElement.closest('p').textContent.includes('Welcome to our Q3'),'source of period')
     links[2].click()
     check(document.activeElement.closest('p').textContent.includes('$15.8 billion'),'separate result source')
     findings.querySelector('button').click()
+    history.replaceState(null,'','#view-overview')
+    showPage()
+    devForm.open=true
+    const originalFetch=window.fetch
+    try{
+      window.fetch=async()=>new Response(JSON.stringify({error:'Request unavailable'}),{status:503})
+      await devEstimate.onclick()
+      check(document.activeElement===devStatus&&devStatus.innerText==='Request unavailable'&&!devEstimate.disabled,'request error leaves retry available')
+      window.fetch=async()=>new Response(JSON.stringify({configured:true,estimate:0}))
+      await devEstimate.onclick()
+      devConsent.click()
+      window.fetch=async()=>new Response(JSON.stringify({items:[]}))
+      await devSend.onclick()
+      check(document.activeElement===devStatus&&devStatus.innerText.includes('No comparable developments')&&!devResults.children.length,'empty briefing stays on status')
+    }finally{window.fetch=originalFetch}
+    devEstimate.focus()
+    await devEstimate.onclick()
+    check(document.activeElement===devStatus,'request status keeps keyboard position before consent')
+    check(!devConfirm.hidden&&devSend.disabled,'separate development approval')
+    devConsent.click()
+    devSend.focus()
+    await devSend.onclick()
+    check(devForm.hidden&&devResults.querySelectorAll('article').length===1,devStatus.textContent)
+    check(document.activeElement===devResults.querySelector('h2')&&document.activeElement.textContent==='Key developments · 1 finding','briefing focus and count')
+    check(!devResults.querySelector('details').open&&devResults.innerText.includes('Net income'),'compact developments')
+    check(devResults.querySelectorAll('.timing').length===2&&devResults.innerText.includes('Reported results'),'development timing')
+    check(devResults.querySelector('article').offsetHeight<300,'brief fits without transcript padding')
+    devResults.querySelector('details').open=true
+    devResults.querySelectorAll('button')[1].click()
+    check(document.activeElement.closest('p').textContent.includes('$15.8 billion'),'development citation')
+    check(devResults.textContent.includes('Lines 10–11')&&document.querySelectorAll('#reader mark').length===2,'citation across pages')
+    const sourcePanel=document.activeElement.closest('section')
+    check(sourcePanel.innerText.includes('Rows 1–11')&&sourcePanel.innerText.includes('Highlighted · Lines 10–11'),'expanded page and highlighted range')
+    const description=document.getElementById(document.activeElement.getAttribute('aria-describedby'))
+    check(description?.innerText.includes('Highlighted · Lines 10–11')&&description.querySelector('.timing')?.textContent==='Reported results','focused source describes the highlighted range and timing')
+    check(!sourcePanel.querySelector('label:has(mark) .timing'),'no timing label on individual fragments')
     saveCopy.click()
     copyName.value='Offline check'
     await document.querySelector('#commitCopy').onclick()
@@ -424,9 +586,27 @@ window.onload=async()=>{
     try{await copies.querySelector('button').onclick()}finally{window.fetch=prior}
     check(model.selectedIndex>=0,'available model fallback')
     check(requestsOnOpen===0&&saveStatus.textContent.includes('Opened'),saveStatus.textContent)
-    check(main.dataset.view==='transcript'&&answers.children.length===3,'restored answers')
+    check(main.dataset.view==='overview'&&answers.children.length===3,'saved Transcript opens on Overview with answers preserved')
+    check(devForm.hidden&&devResults.innerText.includes('Net income')&&!devResults.querySelector('details').open,'restored developments')
+    check(devResults.querySelector('h2').textContent==='Key developments · 1 finding'&&!devResults.contains(document.activeElement),'restore count without stealing focus')
+    history.replaceState(null,'','#view-transcript')
+    showPage()
+    check(!document.querySelector('#research details[open],#evidence details[open]'),'restored panels collapsed')
+    askMode.click()
     check(findings.textContent.includes('−$11B')&&document.querySelectorAll('#preview mark').length===2,'restored comparison')
     check(send.disabled&&qaSend.disabled&&!consent.checked&&!qaConsent.checked,'fresh permissions')
+    history.replaceState(null,'','#view-overview')
+    showPage()
+    devResults.querySelector('.usePair').click()
+    const transferred='Net income was $15.8 billion\nfor the quarter.'
+    check(location.hash==='#view-compare'&&document.querySelector('#preview').open&&
+      document.querySelector('#preview .later .passage').textContent===transferred,'transfer exact paired quotes')
+    check(document.querySelector('#selection').textContent.includes('Lines 10–11'),'transferred range')
+    history.replaceState(null,'','#view-analysis')
+    showPage()
+    check(document.querySelector('.sourcePair .later p').textContent===transferred,'selected excerpt above prior metrics')
+    document.querySelector('.sourcePair .later button').click()
+    check([...document.querySelectorAll('#reader mark')].map(mark=>mark.textContent).join('\n')===transferred,'read transferred range')
     answers.querySelector('button').click()
     check(document.activeElement.closest('p').textContent.includes('$26.8 billion'),'restored research link')
     await setFile(uploads[0],new File([''],'empty.txt'))
@@ -507,10 +687,11 @@ with patch.object(analysis.Provider, 'send', simulate), patch.dict(os.environ, O
                     browser.terminate()
         server.shutdown()
         assert results == ['PASS'], results
-        assert [p['model'] for p in requests]==['gpt-6-luna','gpt-6.2-sol','gpt-6.2-astra','gpt-6.2-sol','gpt-6.1-terra','gpt-6-luna','gpt-6.1-terra','gpt-6.1-terra']
+        assert [p['model'] for p in requests]==['gpt-6-luna','gpt-6.2-sol','gpt-6.2-astra','gpt-6.2-sol','gpt-6.1-terra','gpt-6-luna','gpt-6.1-terra','gpt-6.1-terra','gpt-6-luna']
         assert all(p['store'] is False for p in requests)
         assert [r['metric'] for r in json.loads(requests[2]['input'])['candidates']]==['net income']
         assert json.loads(requests[0]['input'])=={
             'earlier':[[0,'CFO'],[1,'Net income was $26.8 billion.']],
-            'later':[[0,'Welcome to our Q3 2026 financial results conference call.'],[1,'Net income was $15.8 billion.']]}
+            'later':[[0,'Welcome to our Q3 2026 financial results conference call.'],[1,'Net income was $15.8 billion.'],
+                     *[[i,'Other remarks.'] for i in range(2,9)],[9,'Net income was $15.8 billion'],[10,'for the quarter.']]}
         print('Consent, payload, source amounts and selection passed')

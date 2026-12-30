@@ -70,7 +70,7 @@ class Library:
         name = label(body['name'], 140)
         state = body['snapshot'].copy()
         if set(state) - {'version','files','selection','metric','comparison','comparisonVersion',
-                         'researchLog','mode','model','reviewer','search','view'}:
+                         'researchLog','mode','model','reviewer','search','view','broader','notes'}:
             raise ValueError
         files = state.pop('files')
         if not name or state['version'] != 2 or len(files) != 2 or len(state['selection']) != 2:

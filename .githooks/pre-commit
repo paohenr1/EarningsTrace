@@ -6,8 +6,34 @@ do
     case "$path" in
         README.md|LICENSE|.gitattributes|.gitignore|.githooks/pre-commit|docs/development.md|tests/browser.py|tests/analysis.py) ;;
         core/metrics.js|core/review.py|core/providers.py|core/analysis.py|core/workspaces.py|tests/workspaces.py|tests/providers.py) ;;
-        web/sidebars.js|web/style.css|web/index.html|web/import.html) ;;
-        docs/reader.png|docs/walkthrough.gif|docs/reader.md|docs/api.md|CONTRIBUTING.md|.github/workflows/checks.yml) ;;
+        web/demo.js|web/sidebars.js|web/style.css|web/index.html|web/import.html) ;;
+        docs/reader.jpg|docs/reader.md|docs/api.md|CONTRIBUTING.md|.github/workflows/checks.yml) ;;
         *) echo "Blocked file outside the public list: $path" >&2; exit 1;;
     esac
 done
+
+# Inspect the index, including partially staged changes.
+reject_matches() {
+    message=$1
+    shift
+    if git grep --cached -inIE "$@"
+    then
+        echo "$message" >&2
+        exit 1
+    else
+        status=$?
+        [ "$status" -eq 1 ] || exit "$status"
+    fi
+}
+
+reject_matches "Use transcript inputs or a configured location instead of a private or personal path." \
+    -e '(^|[^[:alnum:]_])private[/\\]|[a-z]:[/\\]+(users|dev|documents and settings)[/\\]|/(users|home)/[^/[:space:]]+/' -- core web
+
+# Issuer identifiers may be compared with input data, never a fixed name.
+issuer='(^|[^[:alnum:]_])(ticker|symbol|company|issuer|companyName|issuerName)'
+literal="[\"'][[:alnum:]]"
+reject_matches "Read issuer metadata from the transcript. Keep company-specific handling in the demo integration." \
+    -e "$issuer[[:space:]]*(!==?|===?)[[:space:]]*$literal" \
+    -e "$issuer[[:space:]]*\.(starts_?with|includes|ends_?with)\([[:space:]]*$literal" \
+    -e "(^|[^[:alnum:]_])(file|filename|file\.name)\.starts_?with\([[:space:]]*$literal" \
+    -- core web ':!web/demo.js'
