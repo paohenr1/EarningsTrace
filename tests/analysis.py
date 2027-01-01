@@ -1,4 +1,3 @@
-"""Run the local AI reader with synthetic calls and no external requests."""
 import json
 import os
 from pathlib import Path
@@ -353,6 +352,7 @@ window.onload=async()=>{
     }
     if(!sessionStorage.getItem('saved')){
     await listCopies()
+    check(!document.querySelector('#demoCalls summary').innerText.includes('Requires Python'),'connected reader can open demo directly')
     check(copies.textContent.includes('Existing workspace'),'upgrade retains old key')
     await copies.querySelector('button').onclick()
     check(pair.size===2&&!document.querySelector('[data-change]')&&
@@ -454,6 +454,7 @@ window.onload=async()=>{
     query.dispatchEvent(new Event('input'))
     askMode.click()
     check(document.activeElement===ask&&document.getElementById(ask.getAttribute('aria-describedby')).innerText.includes('both full calls and your question to OpenAI'),'provider disclosure on question focus')
+    check(!document.querySelector('#qaInfo').innerText.includes('--key prompt'),'no setup prompts for configured reader')
     check(ask.getClientRects().length&&qaConfirm.hidden&&qaSend.disabled,'ask mode starts without approval')
     ask.value='Compare revenue'
     ask.oninput()

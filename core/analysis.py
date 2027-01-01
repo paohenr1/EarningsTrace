@@ -1,4 +1,3 @@
-"""Optional local server for full-call analysis. Run with python core/analysis.py."""
 import json
 from html import escape
 import sqlite3
@@ -116,7 +115,6 @@ def prepare(calls, model='gpt-6-luna', question=None, *, developments=False):
     size = len(json.dumps(payload, ensure_ascii=False).encode())
     if size > 240_000:
         raise ValueError
-    # Approximate English input at four bytes/token, standard cache writes and full output.
     return payload, price(payload)
 
 
@@ -124,6 +122,7 @@ def price(payload):
     if payload['model'] not in MODELS:
         return None
     size = len(json.dumps(payload, ensure_ascii=False).encode())
+    # shortcut: English cost estimates assume four bytes per token. Use provider token counts if estimates drive spending limits.
     return MODELS[payload['model']][1]*(size/4*1.25 + payload['max_output_tokens']*5)/1_000_000
 
 
@@ -150,7 +149,6 @@ def checked_amount(lines, index, literal, margin):
     if type(index) is not int or not 0 <= index < len(lines):
         return
     line = lines[index]
-    # A whole-dollar amount must be complete, not the numeric prefix of a scaled figure.
     whole = re.fullmatch(r'\$\d{1,3}(?:,\d{3}){2,}', literal)
     if whole and not margin:
         dollars = int(literal[1:].replace(',', ''))
@@ -183,7 +181,6 @@ def company_scope(lines):
     excluded, totals = set(), set()
     segment = False
     for index, line in enumerate(lines):
-        # Keep the saved-comparison check in core/metrics.js in sync.
         mixed = False
         for sentence in re.split(r'(?<=[.!?])\s+', line.replace('**', '').strip()):
             if re.match(r"(?:(?:now,? )?(?:back|turning|let['’]s turn) to )?(?:worldwide|consolidated|company[- ]wide|total company|company)\s+"
@@ -202,7 +199,6 @@ def company_scope(lines):
                 mixed = True
         if segment or mixed:
             excluded.add(index)
-        # Explicitly non-quarterly totals cannot support or contradict the quarter.
         period = r'(?:(?:full|fiscal)[- ]year|(?:last|prior|next) (?:quarter|year))'
         total = r'(?:worldwide|consolidated|total company) revenue was '
         if re.search(rf'\b{period},? {total}|\b{total}\$[\d,.]+ (?:million|billion) (?:for (?:the )?)?{period}\b', line, re.I):
@@ -221,7 +217,6 @@ def company_scope(lines):
 
 
 def amount_context(line, metric, literal):
-    """Require a local metric label, not just two strings anywhere on a line."""
     if line.count(literal) != 1 or line.rstrip().endswith('?'):
         return None
     before, after = line.split(literal)
@@ -232,7 +227,6 @@ def amount_context(line, metric, literal):
         return None
     if re.match(r'\s*(?:to|through|[-–—])\s*\$?\d', after):
         return None
-    # Cut away other figures, keeping qualifiers attached to this one.
     left = re.split(r'[$%]|\d (?:million|billion)\b', before)[-1]
     right = re.split(r'[$%]|\b(?:and|versus|compared|but)\b', after)[0]
     if re.search(r'\b(?:last|prior|next|previous|annual|full.year|fiscal year|year.to.date|guidance|forecast|expected)\b', right):
@@ -354,12 +348,10 @@ def wraps(lines, i):
                 and not re.match(r'[#>*]|(?:operator|analyst)$', left.lstrip(), re.I))
 
 
-# PDF extraction can collapse these compounds. Never normalize arbitrary hyphens or signs.
 PDF_COMPOUND = re.compile(r'\b(e)-?(commerce)\b|\b(currency)-?(neutral)\b', re.I)
 
 
 def wrapped_start(lines, index, needle, claim, source):
-    # A sentence's first word can be stranded at the end of the preceding PDF line.
     if not wraps(lines,index-1) or '?' in needle:
         return None
     previous = lines[index-1]
@@ -383,8 +375,6 @@ def development_span(lines, index, quote, claim):
     end = index
     source = lines[index]
     needle = quote.replace('\u00a0',' ').replace('\n',' ')
-    # A copied Markdown marker can differ from the transcript's empty emphasis.
-    # Match only the remaining literal passage, with the original index and figures.
     needle = re.sub(r'^\*\* +(?:\*\*)?', '', needle)
     if len(needle.strip()) < 8 and needle != source.strip():
         return None
@@ -411,7 +401,6 @@ def development_span(lines, index, quote, claim):
     exact = source[start:found.end()]
     if claim.endswith('.') and exact.startswith(claim) and lines[index].count(claim)==1:
         return index, claim, lines[index], claim
-    # Recover a clipped verbatim fragment only as source text, never extend a paraphrase.
     if source.endswith(exact) and wraps(lines,end) and lines[end+1].lstrip()[:1].islower():
         if claim != quote or end-index == 3:
             return None
@@ -464,7 +453,6 @@ def validate_research(calls, result, question='', *, developments=False):
             citation.update(index=index, quote=quote, claim=claim)
         else:
             source = lines[index]
-            # One-for-one substitutions preserve offsets. Always return the source characters.
             line = source.replace('\u00a0', ' ')
             needle = quote.replace('\u00a0', ' ')
             start = line.find(needle)
@@ -473,13 +461,10 @@ def validate_research(calls, result, question='', *, developments=False):
             citation['quote'] = quote = source[start:start+len(needle)]
         periods = set(QUARTER.findall(claim.upper())) - set(QUARTER.findall(quote.upper()))
         if periods:
-            # Overview already labels the two calls. Keep only the source wording
-            # when the model prefixed a quarter that the excerpt doesn't establish.
             if (developments and re.match(r'^Q[1-4] ', claim) and not QUARTER.search(claim[3:])
                     and figures(claim[3:]) and figures(claim[3:]) <= figures(quote) <= figures(source)):
                 citation['claim'] = ''
                 return True
-            # Discard the model's date entirely when the rest is an exact current-quarter statement.
             relative = re.fullmatch(r'(?:And )?this quarter, (.+\.)', quote, re.I)
             dated = re.fullmatch(r'Q[1-4] FY(?:20)?\d{2} (.+\.)', claim, re.I)
             if (relative and dated and relative[1] == dated[1]
@@ -487,7 +472,6 @@ def validate_research(calls, result, question='', *, developments=False):
                     and figures(quote) <= figures(source)):
                 citation['claim'] = ''
                 return True
-            # A call introduction establishes the call period, never the period of a metric.
             if (context and periods == {context['label'][:2]} and claim.upper().startswith(context['label'][:2]+' ')
                     and actual_sentence(source, quote)
                     and figures(claim[3:]) == figures(quote) and figures(quote)
@@ -722,6 +706,7 @@ def broader_lines(body):
     skip = set(exclude)
     keywords = [word for word in terms if word not in {'in', 'of', 'for', 'the', 'per', 'a', 'and', 'to'}] or terms
     expr = ' OR '.join('"'+word+'"' for word in keywords)
+    # shortcut: Rebuild the index per request. Reuse it per transcript if profiling links search delays to indexing.
     with closing(sqlite3.connect(':memory:')) as db:
         db.execute("CREATE VIRTUAL TABLE docs USING fts5(text,tokenize='porter unicode61')")
         db.executemany('INSERT INTO docs(rowid,text) VALUES(?,?)',
@@ -732,16 +717,13 @@ def broader_lines(body):
         focus = [word for word in keywords if word not in outlook]
         measure = 'growth' in focus or {'constant', 'currency'}.issubset(focus)
         if (forward and focus) or (measure and len(focus)>1):
-            # Prefer a nearby forecast or measure before falling back to any term.
             words = ' '.join('"'+word+'"' for word in focus)
             expectation = '"we expect"' if len(focus)==1 else 'expect'
             cues = [expectation, 'forecast', 'outlook', 'guidance'] if forward else ['']
             distance = 2 if len(focus)==1 else 16
             queries.insert(0, ' OR '.join(f'NEAR({words} {cue}, {distance})' for cue in cues))
             if forward and len(focus)==1:
-                # A named subject directly beside “we expect” beats a passing mention.
                 queries.insert(0, f'NEAR({words} "we expect", 0)')
-        # A nearby forecast cue can satisfy an outlook query without the word "guidance".
         minimum = len(keywords)//2 + 1
         hits = {word: {i for i, in db.execute('SELECT rowid FROM docs WHERE docs MATCH ?', ('"'+word+'"',))}
                 for word in terms}
@@ -802,10 +784,12 @@ class Handler(BaseHTTPRequestHandler):
                 data = data.replace(b'data-analysis="local"', b'data-analysis="local" data-archive="local"')
             provider = self.server.provider
             attrs = f'data-provider="{escape(provider.name)}" data-session="{provider.session}" data-kind="{provider.kind}"'
+            if not provider.key:
+                attrs += f' data-missing-key="{escape(provider.variable)}"'
             data = data.replace(b'data-analysis="local"', b'data-analysis="local" '+attrs.encode())
             names = {m:m for m in provider.models} or {k:v[0] for k,v in MODELS.items()}
             options = ''.join(f'<option value="{escape(k)}">{escape(v)}</option>' for k,v in names.items())
-            data = data.replace(b'<!--models-->', options.encode())
+            data = data.replace(b'<template data-models></template>', options.encode())
         self.reply(200, data, assets[self.path])
 
     def do_POST(self):

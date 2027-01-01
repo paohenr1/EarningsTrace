@@ -21,6 +21,7 @@ function setupDemo(){
     document.querySelector('#demoSources').append(link,' ')
   }
   if(connected){
+    document.querySelector('#demoRequirement').hidden=true
     document.querySelector('#demoPicker').hidden=false
     document.querySelector('#demoHelp').textContent=document.documentElement.dataset.archive?'Loads two calls from your local archive. No AI request.':'Loads two calls from Microsoft Investor Relations. No AI request.'
   }
