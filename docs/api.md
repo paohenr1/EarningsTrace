@@ -50,4 +50,4 @@ Without `--key`, the reader checks the environment. The browser never receives t
 
 **Usage** shows attempts and reported tokens since startup across tabs. You can hide repeated cost notices for the current page. Each submission still requires an explicit action. OpenAI estimates use approximate input size and maximum output. They exclude candidate rows from the review estimate. Other connections show no dollar estimate.
 
-Append `--max-requests 10` to cap attempts for this server process. Zero disables provider calls. Failed attempts, reviews and retries count. A two-step run needs two available slots. Restarting resets the counter. Check your provider dashboard for actual charges and account-wide limits.
+Append `--max-requests 10` to cap attempts for this server process. Use `--max-requests 0` to disable provider calls in the reader. This limit does not apply to the separate terminal review command. Failed attempts, reviews and retries count. A two-step run needs two available slots. Restarting resets the counter. Check your provider dashboard for actual charges and account-wide limits.

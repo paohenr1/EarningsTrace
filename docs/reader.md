@@ -12,12 +12,16 @@ New and saved pairs open in **Overview**. Choose **Change calls** to replace a f
 
 ## Find and cite a passage
 
-1. Open two UTF-8 text or Markdown files up to 2 MB each. Convert PDFs to text first. Check the company and period labels, especially if the filenames contain several dates.
-2. In **Compare**, type a phrase. Search ignores case and matches both “cash flow” and “cashflow”. Use “free cash flow” to narrow the results.
-3. Select one line per call. After the first pick, **View quote** opens that passage on its own. After the second pick, open **Transcript excerpts** to read both. **Previous match** and **Next match** move through results without changing the selected pair. **Jump to line** returns to a selection hidden by a filter or another page of results.
-4. Check nearby passages in **Evidence**. **Hide context** shows just the selected lines. **Copy both quotes** includes the original wording, filenames, line numbers, labels and inferred speakers where available. If clipboard access fails, copy the text in the field that appears.
+Open two UTF-8 text or Markdown files up to 2 MB each. Convert PDFs to text first. Check the company and period labels, especially when filenames contain several dates.
 
-**Match** tracks where you are in the results. **Selected** identifies what you will export. A new search keeps your selections. Check any **outside this search** warning. On a phone, **Jump to results** skips the evidence panel.
+1. In **Compare**, choose **Find** and type a phrase. Search ignores case and matches both “cash flow” and “cashflow”. Try “free cash flow” to narrow the results.
+2. Select one line per call. **View quote** opens the first passage. Once you have both, expand **Transcript excerpts** to read them together.
+3. Check nearby lines in **Evidence**. **Hide context** isolates the selections. **Copy both quotes** includes the wording, filenames, line numbers, labels and inferred speakers when available. If clipboard access fails, copy from the field that appears.
+
+**Match** shows your position in the results. **Selected** marks what you will export. Neither a new search nor **Previous match** or **Next match** changes your selections.
+
+- If a selection is **outside this search** or hidden by a filter, use **Jump to line** to check it.
+- On narrow screens, **Jump to results** moves focus from Find or the expanded excerpts back to the matches.
 
 In **Transcript**, filter by speaker or choose a phrase under **Research** to clear those filters. **Rows** counts visible entries. **Lines** uses the original file numbering, including blank lines. Opening a citation temporarily removes filters and highlights the full passage. Choose **Review in Compare** to return.
 
@@ -29,11 +33,14 @@ The Python reader automatically looks for up to five related lines in a call wit
 
 ## Export a comparison
 
-1. Open **Export** to preview both excerpts. Use **Earlier call** or **Later call** above the quotes to jump to that citation. Choose **Adjust excerpt** to include the previous or next line. Highlight the words to keep and choose **Use selection**. This changes that side in Compare and Analysis. Selecting the same starting line again keeps the entire excerpt. Choosing a different line replaces it. Notes stay on their original lines.
-2. Check the wording and line ranges, then choose a format. Both downloads include the selected quotes, filenames and line numbers.
+1. Open **Export** to preview both excerpts. Choose **Earlier call** or **Later call** to check a citation.
+2. To include a neighboring line, choose **Adjust excerpt**. Highlight the words to keep and choose **Use selection**. This updates that excerpt in Compare and Analysis. Nearby context stays out of the export unless you select it.
+3. Check the wording and line ranges. Both formats include the selected quotes, filenames and line numbers.
 
    - **CSV** keeps each excerpt in one cell, including line breaks. Cells that could be interpreted as formulas get a leading apostrophe. If the wrong app opens, use **File → Open** in Excel or another spreadsheet app.
    - **Markdown** creates a research note with a section for each call. Citations include inferred speakers when available and links to Microsoft Investor Relations for demo calls. Open the file in a Markdown editor or any text editor.
+
+Selecting the same starting line again keeps the adjusted excerpt. A different line replaces it. Notes stay on their original lines.
 
 Changing one line of an AI-selected pair starts a manual comparison. Choose the other line before exporting.
 
