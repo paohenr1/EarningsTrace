@@ -21,10 +21,15 @@ Open [the local reader](http://127.0.0.1:8766/web/import.html) and load two call
 
 ## Choose what to send
 
+**Estimate locally**, **Estimate cost** and **Check request** send data only to the Python reader. **Send both calls** and **Run research** transfer both numbered transcripts to the configured provider without filenames. Full-call requests must fit within 240,000 bytes including formatting and line labels. A file that opens locally may be too large for AI analysis.
+
 - **Key developments** in **Overview** sends both full calls once for up to three paired findings. It has no automatic retry. Opening Overview, checking the request and reopening a saved briefing make no paid calls.
 - **Compare** checks proposed figures against the cited lines and computes changes locally. In **Model settings**, you can add a second review. It sends both transcripts and the proposed comparisons again. If the review fails, the first results remain available.
 - **Ask AI** in **Compare** or **Transcript** accepts a question up to 500 characters. Leave it blank for up to three suggested questions. When available, **Retry withheld questions** can send both calls again for one additional attempt. Turn it off for a single request.
-- **Excerpt review** sends only the two exported passages, their labels and review instructions. This separate command uses OpenAI and reads `OPENAI_API_KEY`. Preview the request offline, then press Enter to cancel or type `SEND` to submit it. Each passage can contain up to 4,000 characters.
+
+### Review only the selected excerpts
+
+This separate terminal command uses OpenAI regardless of the provider you choose for the reader. It reads `OPENAI_API_KEY` and sends only the two exported passages, their call labels and review instructions. Each passage can contain up to 4,000 characters.
 
 In **Compare**, open **Terminal review** and choose **Download TSV for review**. This command reads tab-separated files.
 
@@ -32,7 +37,7 @@ In **Compare**, open **Terminal review** and choose **Download TSV for review**.
 python core/review.py "path/to/earningstrace-comparison.tsv"
 ```
 
-**Estimate locally**, **Estimate cost** and **Check request** send data only to the Python reader. **Send both calls** and **Run research** transfer both numbered transcripts to the configured provider without filenames. Full-call requests must fit within 240,000 bytes including formatting and line labels.
+Replace the example path with the downloaded file. Review the preview offline. Press Enter to cancel or type `SEND` to submit a paid request.
 
 ## Check the evidence
 
@@ -42,7 +47,7 @@ A line ending in an abbreviation such as “U.S.” can continue into lowercase 
 
 Regular and nonbreaking spaces are equivalent for lookup. **Key developments** also recognizes “e-commerce” and “currency-neutral” with or without the hyphen when matching PDF text. It preserves the original source characters for display and highlighting. Number signs and other hyphens must match.
 
-An answer can be withheld when wording spans lines, a figure lacks support or a period is unclear. A call introduction can identify the call date without establishing the period of a figure. Verify speaker, period, scope and meaning independently. A provider may charge for a response even when no answer passes validation.
+An answer can be withheld when a figure lacks support, a period is unclear or a paragraph mixes segment and company results. A missing comparison does not establish that the company omitted a figure. Use **Find** to check the original wording and [verify the speaker, period and scope](reader.md#before-you-cite-a-number). A provider may charge for a response even when no answer passes validation.
 
 ## Manage access and spending
 

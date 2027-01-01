@@ -2,6 +2,12 @@
 
 Start with [the quick start](../README.md#quick-start). The browser opens `web/index.html` and loads `web/import.html`. The optional loopback server in `core/analysis.py` uses `core/providers.py` for AI connections and `core/workspaces.py` for local saves.
 
+## Check a change locally
+
+Run `git config --local core.hooksPath .githooks` once per clone to enable the commit checks. Every commit checks the staged file list, private paths and issuer-specific rules. When you stage `core/analysis.py` or `tests/analysis.py`, the hook also runs the Python checks on a temporary copy of the staged files. Unstaged edits stay out of the check.
+
+To test financial comparisons, timing and citations in your working copy without Chrome, run `python -B tests/analysis.py --quick`. To check the staged snapshot manually, run `sh .githooks/pre-commit` in a POSIX shell or Git Bash on Windows.
+
 ## Run the checks
 
 Use Python 3.10 or newer and Chrome or Chromium. If detection fails, set `CHROME` to your browser executable. Run these commands from the repository root in a clean checkout.
@@ -22,7 +28,7 @@ The suites use simulated provider responses and temporary browser profiles. They
 
 ## Before sharing changes
 
-Enable the repository guard with `git config --local core.hooksPath .githooks`. Run `sh .githooks/pre-commit` to check the staged snapshot manually. The same guard runs in the Reader checks workflow. Private repositories require a manual workflow run.
+The [Reader checks workflow](../.github/workflows/checks.yml) runs the repository guard and all four suites on pull requests. A new run cancels an older run on the same pull request. Public repositories also run the checks on pushes to `main`. To test a branch manually, choose **Actions → Reader checks → Run workflow**.
 
 - Review every new file before extending the public file list.
 - Supply transcripts through the importer. The guard rejects literal private workspace paths and common personal directories in `core/` and `web/`.
@@ -30,18 +36,16 @@ Enable the repository guard with `git config --local core.hooksPath .githooks`. 
 - The guard flags direct string comparisons on issuer fields and literal filename prefix checks outside `web/demo.js`. For example, `company === 'Example'` fails. Comparing two inputs such as `company === selectedCompany` is allowed. Review aliases, computed paths and indirect lookups manually.
 - Run `python -B tests/browser.py` to verify source links, missing metadata, varying fiscal periods and unfamiliar issuers. Local hooks can be bypassed, so inspect the staged diff before sharing.
 
-Keep synthetic transcripts inside tests only. Ship the reader without bundled calls. Keep original customer files and environment settings outside the tracked tree. Run the browser checks from a clean checkout to confirm all required assets are included.
+Use small test fixtures in `tests/` to reproduce a bug. Keep transcripts, exports and environment settings out of commits. Run the browser checks from a clean checkout to confirm all required assets are included.
 
 ## Research reliability checks
 
 Run both browser suites when changing speaker detection, citations, search or financial comparisons. Keep a valid pair next to each rejection case. Include a mixed-basis percentage, a trailing total beside a quarterly figure, a forecast, a movement and a range. Keep the source line and exact amount available for inspection. Never infer a missing figure from other statements.
 
-The local reader does not extract financial results automatically. The optional server checks proposed comparisons in core/analysis.py. Keep section transitions consistent with core/metrics.js for workspace restore. When old rows cannot be trusted under a changed rule, restore the user's selected lines without the numeric comparison. Test both legacy and current saves.
+The local reader does not extract financial results automatically. The optional server checks proposed comparisons in `core/analysis.py`. The browser checks company scope again in `core/metrics.js` when reopening a workspace. Add shared examples to `revenue_cases` or `timing_cases` in [the analysis suite](../tests/analysis.py). The quick check covers Python. The full suite also runs those examples in Chrome.
+
+Keep the distinction between a briefing and a line in the transcript. A briefing can say **Management commentary** where the reader shows no timing badge. When old comparison rows fail a new check, restore the selected lines without the numeric comparison. Test both legacy and current saves.
 
 Line numbers start at one and character offsets start at zero. Match quotes against the original text and preserve signs, units and source positions when a sentence spans lines. A call date alone cannot establish the period of a figure.
 
 Workspace saves share immutable transcript files. Commit the removal of a reference before deleting text, then check for remaining references under the database lock. Opening the library retries unfinished deletions. Backups must include committed changes and exclude deleted rows.
-
-## Deferred work
-
-Use a `shortcut:` comment for a deliberate limitation with a concrete trigger for revisiting it. Run `git grep -n 'shortcut:' -- core web tests` to list the current items.

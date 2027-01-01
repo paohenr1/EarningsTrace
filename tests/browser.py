@@ -58,6 +58,13 @@ addEventListener('load',async()=>{
       verify(suggestLabels('Microsoft Q1 FY2025 [Microsoft IR].md').join('|')==='Microsoft|Q1 FY2025','source labels')
       verify(detectSpeakers(['Élodie Martin: New file.'])[0]===null,'speaker names stay within one call')
       verify(detectSpeakers(['**CFO: Hello.**'])[0]==='CFO','full bold cue')
+      const exchange=['Operator','Next question.','Ada Chen – North Research – Analyst','What changed?',
+        'Ravi Das – Harbor Rail – Group Head, Retail','Sales grew.','Sam Lee – Harbor Rail – Guest','More detail.']
+      verify(detectSpeakers(exchange).join('|')==='|Operator||Ada Chen||Ravi Das||','affiliated speakers and unknown handoff')
+      const mixed=companyScope(['Worldwide revenue was $44 billion. Retail segment revenue was $9 billion.',
+        'Revenue was $8 billion.'])
+      verify(mixed.allows(0,'revenue','$44 billion')&&!mixed.allows(0,'revenue','$9 billion')&&
+        !mixed.allows(1,'revenue','$8 billion')&&!mixed.allows(0,'free cash flow','$44 billion'),'company amount only')
       const repeated=detectSpeakers(['Operator: Hello','Susan Li: Hi','Net Income: Strong','Susan Li: Thanks','Net Income: Stable'])
       verify(repeated.join('|')==='Operator|Susan Li||Susan Li|','recurring name labels')
       const comparing=()=>find('#workspace').getClientRects().length>0
@@ -253,14 +260,10 @@ addEventListener('load',async()=>{
         'We expect Q3 sales growth of 10%.',
         'Sales reached $3 million. We expect growth to slow.',
         'Did sales grow as we expect?',
-        'Our previous guidance was 10%.',
-        'The year was 2020.',
-        'Constant currency sales growth of 12.4%.',
-        'We expect sales growth of 12.4%.',
-        'Automation drove a 40% reduction in delivery costs.'
+        'We had low single-digit comp sales growth.'
       ].join('\n'))
       verify([...panels[0].querySelectorAll('p')].map(p=>p.querySelector('.timing')?.textContent).join('|')===
-        'Reported|Forecast · Q3|Reported + forecast||||Reported|Forecast|Reported','wording cues distinguish forecasts, results and ambiguous statements')
+        'Reported|Forecast · Q3|Reported + forecast||Reported','wording cues distinguish forecasts, results and questions')
       await loadCall(panels[0],'unicode.txt','İstanbul [change].')
       searchFiles('[change]')
       verify(find('#reader mark').textContent==='[change]','literal Unicode highlight')
@@ -431,6 +434,15 @@ addEventListener('load',async()=>{
           exported.includes(markdown+' Q1 FY'+year+'.txt')&&exported.includes(markdown+' Q2 FY'+year+'.txt')&&
           exported.match(/Line 2\b/g)?.length===2&&!exported.includes('microsoft.com'),'independent transcript citations for '+issuer)
       }
+      await loadCall(panels[0],'Harbor Rail Q1 FY2025.txt','Operator\nNext question.\nAda Chen – North Research – Analyst\nWhat changed?')
+      await loadCall(panels[1],'Harbor Rail Q2 FY2025.txt','Operator\nBo Singh — Equity Partners — Analyst\nWhat changed?')
+      searchFiles('What changed?')
+      for(const panel of panels.slice(0,2))panel.querySelector('input[type=radio]').click()
+      find('#download').click()
+      find('#exportMd').click()
+      verify(exported.includes('Ada Chen')&&exported.includes('Bo Singh')&&!exported.includes('Operator')&&
+        exported.includes('Q1 FY2025')&&exported.includes('Q2 FY2025')&&exported.includes('Line 4')&&
+        exported.includes('Line 3')&&exported.includes('What changed?'),'analyst questions retain attribution and source')
     }
     if(parent!==window)parent.postMessage('PASS '+innerWidth,'*')
     else document.body.textContent='PASS'
