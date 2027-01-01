@@ -177,11 +177,19 @@ def checked_amount(lines, index, literal, margin):
                     literal=match[0], approximate=bool(approximate))
 
 
+COMPANY_TOTAL = re.compile(
+    r'(?:worldwide|consolidated|total company) revenue was (\$[\d,.]+ (?:million|billion))'
+    r'(?: this quarter|, (?:an? )?\d+(?:\.\d+)?% (?:increase|decrease|growth|decline)'
+    r'(?: year[- ]over[- ]year)?(?:, excluding [^$]+)?)?\.?', re.I)
+
+
 def company_scope(lines):
     excluded, totals = set(), set()
+    isolated = {}
     segment = False
     for index, line in enumerate(lines):
         mixed = False
+        company_amount = None
         for sentence in re.split(r'(?<=[.!?])\s+', line.replace('**', '').strip()):
             if re.match(r"(?:(?:now,? )?(?:back|turning|let['’]s turn) to )?(?:worldwide|consolidated|company[- ]wide|total company|company)\s+"
                         r'(?:results|financials|revenues?|operating|gross|net income|free cash flow)\b', sentence, re.I):
@@ -193,6 +201,8 @@ def company_scope(lines):
                 if '$' in sentence or not re.search(r'\bsegments? (?:grew|rose|declined|increased|decreased) (?:by )?\d+(?:\.\d+)?%', sentence, re.I):
                     segment = True
                 mixed |= '$' in sentence
+            elif total_match := COMPANY_TOTAL.fullmatch(sentence):
+                company_amount = total_match[1]
             if re.match(r'(?:this quarter, )?(?!company |total company |consolidated |worldwide )[\w -]+ revenue was \$', sentence, re.I):
                 mixed = True
             if segment and re.search(r'[$%]', sentence):
@@ -204,6 +214,8 @@ def company_scope(lines):
         if re.search(rf'\b{period},? {total}|\b{total}\$[\d,.]+ (?:million|billion) (?:for (?:the )?)?{period}\b', line, re.I):
             excluded.add(index)
             continue
+        if index in excluded and company_amount and line.count(company_amount)==1:
+            isolated[index] = company_amount
         for match in re.finditer(r"(?:\b(?:worldwide|consolidated|total company) revenue was |"
                                         r"\bwe(?:'re|’re| are) reporting )\$([\d,.]+) (million|billion)\b", line, re.I):
             if 'reporting' in match[0].lower() and not re.match(r' in revenue\b', line[match.end():], re.I):
@@ -213,7 +225,7 @@ def company_scope(lines):
                 totals.add(float(amount.replace(',', '')) * (1000 if scale.lower() == 'billion' else 1))
             except ValueError:
                 continue
-    return excluded, len(totals) > 1
+    return excluded, len(totals) > 1, isolated
 
 
 def amount_context(line, metric, literal):
@@ -270,8 +282,11 @@ def validate(calls, result):
             continue
         pair = [checked_amount(lines, row[k], row[k+'_amount'], name.endswith('margin'))
                 for lines, k in zip(calls, ('earlier', 'later'))]
-        if not all(pair) or any(a['index'] in excluded or (name == 'revenue' and conflict)
-                                for a, (excluded, conflict) in zip(pair, scopes)):
+        if not all(pair) or any(
+            (name == 'revenue' and conflict) or
+            (a['index'] in excluded and not (name == 'revenue' and isolated.get(a['index']) == a['literal']))
+            for a, (excluded, conflict, isolated) in zip(pair, scopes)
+        ):
             continue
         evidence = [lines[a['index']].lower() for lines,a in zip(calls,pair)]
         if not name.endswith('margin') and any(re.search(
@@ -543,6 +558,10 @@ OUTCOME = re.compile(
     r'\b(?:grew|rose|fell|increased|decreased|declined|reached|reported|delivered|achieved|reduced|'
     r'totaled|accelerated|exceeded|came in at|was|were|up|down|reduction of|'
     r'(?:sales|revenue|earnings|profit|volume) growth of|\d+(?:\.\d+)?%\s+(?:reduction|increase|decline) in)\b', re.I)
+QUALITATIVE_RESULT = re.compile(
+    r'\b(?:had|posted|reported|delivered|recorded|saw)\s+(?:a\s+)?'
+    r'(?:(?:(?:low|mid|high)[ -])?(?:single|double)[ -]digit\s+(?:comp\s+)?(?:sales|revenue)\s+growth|'
+    r'record\s+(?:revenue|sales|earnings|net income)|(?:\w+ quarter (?:driven|led) by )?broad[- ]based (?:sales|revenue) growth)\b', re.I)
 
 
 def statement_type(text):
@@ -556,6 +575,8 @@ def statement_type(text):
             continue
         past = re.sub(r'\b(?:Q[1-4]|(?:FY)?20\d\d)\b','',sentence,flags=re.I)
         if OUTCOME.search(past) and figures(past):
+            reported = True
+        elif QUALITATIVE_RESULT.search(past) and not re.search(r"\b(?:never|not)\b|n['’]t\b", past, re.I):
             reported = True
     if forecast:
         return 'Mixed' if reported else 'Forecast'

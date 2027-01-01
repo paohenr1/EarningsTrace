@@ -721,12 +721,14 @@ function outlookRemarks(lines){
   }
   return candidates.sort((a,b)=>b.rank-a.rank).slice(0,2)
 }
+const qualitativeResult=/\b(?:had|posted|reported|delivered|recorded|saw)\s+(?:a\s+)?(?:(?:(?:low|mid|high)[ -])?(?:single|double)[ -]digit\s+(?:comp\s+)?(?:sales|revenue)\s+growth|record\s+(?:revenue|sales|earnings|net income)|(?:\w+ quarter (?:driven|led) by )?broad[- ]based (?:sales|revenue) growth)\b/i
 function addTiming(parent,line){
   if(line.includes('?'))return
   const forecast=line.match(forecastCue)
   const reported=line.split(/[.!;]\s+/).some(sentence=>
     (/\b(?:grew|rose|fell|increased|decreased|declined|was|were|reached|totaled|came in at|(?:sales|revenue|earnings|profit|volume) growth of)\s+(?:by |to |roughly |approximately )?(?:[$€£]\d|[\d,.]+\s*(?:%|percent\b|million\b|billion\b|basis points\b))/i.test(sentence)||
-     /\b\d+(?:\.\d+)?%\s+(?:reduction|increase|decline) in\b/i.test(sentence))&&
+     /\b\d+(?:\.\d+)?%\s+(?:reduction|increase|decline) in\b/i.test(sentence)||
+     qualitativeResult.test(sentence)&&!/\b(?:never|not)\b|n['’]t\b/i.test(sentence))&&
     !/\b(?:expects?|expected|anticipates?|projected|guidance|forecast|outlook|would|could|if|targets?|estimates?)\b/i.test(sentence))
   if(!forecast&&!reported)return
   const hint=document.createElement('span')
@@ -790,12 +792,14 @@ function detectSpeakers(lines){
     const parts=label.split(/(?<!\s)\s+(?:--?|[–—])\s+|,\s*/)
     let next=null
     const titled=cue&&name.test(parts[0])&&/^(?:(?:SVP|EVP) and )?(?:CEO|CFO|COO|president)$/i.test(parts[1])
-    if(titled||parts.length===2&&name.test(parts[0])&&roles.test(parts[1])){
+    const affiliated=parts.length>=3&&name.test(parts[0])&&/^[^,]+?\s[-–—]+\s/.test(label)
+    if(titled||parts.length===2&&name.test(parts[0])&&roles.test(parts[1])||
+      affiliated&&/^(?:analyst|(?:group )?(?:head|president)|chief|CEO|CFO|COO)\b/i.test(parts[2])){
       next=parts[0]
       known.add(next)
     }else if(roles.test(label)||known.has(label))next=label
     const speakerCue=cue&&(!prepared||!cue[2]||!label.includes(' ')||name.test(parts[0])||label===label.toUpperCase())
-    if(next||speakerCue||heading||name.test(label)||/^(?:questions?[ -](?:and|&)[ -]answers?|q\s*&\s*a)(?: session)?$/i.test(label)){
+    if(next||affiliated||speakerCue||heading||name.test(label)||/^(?:questions?[ -](?:and|&)[ -]answers?|q\s*&\s*a)(?: session)?$/i.test(label)){
       prepared=Boolean(titled||cue&&!cue[2]&&executives.has(label))
       if(prepared&&!titled)next=label
       speaker=next
@@ -1163,7 +1167,7 @@ function renderComparison(result,calls){
     const kept=pass.rows.filter(row=>row.amounts.length===2&&row.amounts.every(({index,literal},i)=>{
       const scope=scopes[i]
       return Number.isInteger(index)&&literal&&calls[i].lines[index]?.includes(literal)&&
-        !scope.excluded.has(index)&&!(row.metric==='revenue'&&scope.conflictingRevenue)
+        scope.allows(index,row.metric,literal)
     }))
     if(kept.length!==pass.rows.length){
       pass.withheld=(pass.withheld||0)+pass.rows.length-kept.length

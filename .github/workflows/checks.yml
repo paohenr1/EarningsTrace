@@ -8,9 +8,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: reader-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   reader:
-    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'push' || github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

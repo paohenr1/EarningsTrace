@@ -35,3 +35,20 @@ reject_matches "Read issuer metadata from the transcript. Keep company-specific 
     -e "$issuer[[:space:]]*\.(starts_?with|includes|ends_?with)\([[:space:]]*$literal" \
     -e "(^|[^[:alnum:]_])(file|filename|file\.name)\.starts_?with\([[:space:]]*$literal" \
     -- core web ':!web/demo.js'
+
+if ! git diff --cached --quiet -- core/analysis.py tests/analysis.py
+then
+    python=python
+    command -v python >/dev/null || python=python3
+    "$python" -IB - <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+with tempfile.TemporaryDirectory() as folder:
+    prefix = Path(folder).as_posix() + '/'
+    subprocess.run(['git', 'checkout-index', '--all', '--prefix=' + prefix], check=True)
+    sys.exit(subprocess.call([sys.executable, '-IB', 'tests/analysis.py', '--quick'], cwd=folder))
+PY
+fi

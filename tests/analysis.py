@@ -64,10 +64,25 @@ assert analysis.company_scope(['Consolidated revenue was $40 billion. The cloud 
                                'Free cash flow was $2 billion.'])[0] == set()
 assert analysis.company_scope(['Cloud segment.', 'Consolidated results were strong. Azure revenue was $8 billion.'])[0] == {0, 1}
 quarter = 'Consolidated revenue was $40 billion this quarter.'
-assert analysis.company_scope([quarter, 'Consolidated revenue was $150 billion for the fiscal year.']) == ({1}, False)
+combined = ('Thanks, Sam. Worldwide revenue was $44 billion, a 10% increase year-over-year. '
+            'The charge affects the retail segment. Revenue was $9 billion.')
+revenue_cases = [
+    (combined, '$44 billion', True),
+    (combined, '$9 billion', False),
+    (combined.replace('retail segment','retail division'), '$9 billion', False),
+    ('Worldwide revenue was $44 billion for the full year. Retail segment.', '$44 billion', False),
+    ('Worldwide revenue was $44 billion for FY2024. Retail segment.', '$44 billion', False),
+    ('Worldwide revenue was $44 billion in our coastal business. Retail segment.', '$44 billion', False),
+    ('Worldwide revenue was $44 billion for our retail segment.', '$44 billion', False),
+    ('Worldwide revenue was $44 billion. Consolidated revenue was $46 billion. Retail segment.', '$44 billion', False),
+    ('Worldwide revenue was $44 billion. Retail segment revenue was $44 billion.', '$44 billion', False),
+]
+for line, amount, allowed in revenue_cases:
+    assert comparable('revenue', quarter, line, '$40 billion', amount) == allowed, (line, amount)
+assert analysis.company_scope([quarter, 'Consolidated revenue was $150 billion for the fiscal year.']) == ({1}, False, {})
 assert analysis.company_scope(['This quarter, Azure revenue was $8 billion.'])[0] == {0}
 assert analysis.company_scope(['Cloud segment.', 'Turning to consolidated results, revenue was $40 billion this quarter.'])[0] == {0}
-assert analysis.company_scope([quarter, 'Consolidated revenue was $150 billion for the full year.']) == ({1}, False)
+assert analysis.company_scope([quarter, 'Consolidated revenue was $150 billion for the full year.']) == ({1}, False, {})
 assert analysis.company_scope([quarter, 'Consolidated revenue was $41 billion this quarter.'])[1]
 
 assert analysis.checked_amount(['Revenue was $26.8 billion.'], 0, '$26.8 million', False) is None
@@ -100,7 +115,6 @@ for segment in [['Cloud segment. Revenue was $8 billion.'], ['Cloud division:', 
                         earlier_amount='$40 billion', later_amount='$8 billion', approximate=False)]))
     assert result['withheld']==1 and not result['rows']
 
-chrome = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium') or 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 qa_calls = [['', 'Demand fell.'], ['Demand rose.']]
 def cite(index, quote, claim=None):
     return dict(index=index,quote=quote,claim=claim or quote)
@@ -248,12 +262,24 @@ forecast=('Cloud margin outlook','We expect margins of 30% in Q2.','Margins are 
 assert not developments(('Mixed periods',sales[1],forecast[2]))
 assert not developments(('Outlook',forecast[1],'Revenue grew 12% and we expect 14% next quarter.'))
 assert not developments(('Outlook',forecast[1],'We expect 14% growth. Revenue grew 12%.'))
-assert analysis.statement_type('Our previous guidance was 10%.')=='Management commentary'
-assert analysis.statement_type('The year was 2020.')=='Management commentary'
-assert analysis.statement_type('We had constant currency sales growth of 12.4%.')=='Reported results'
-assert analysis.statement_type('We expect sales growth of 12.4%.')=='Forecast'
-assert analysis.statement_type('Automation drove a 40% reduction in delivery costs.')=='Reported results'
-assert analysis.statement_type('We expect a 40% reduction in delivery costs.')=='Forecast'
+timing_cases = [
+    ('We had low single-digit comp\nsales growth.', 'Reported results', 'Reported'),
+    ('The group delivered a strong quarter driven by broad-based revenue growth.', 'Reported results', 'Reported'),
+    ('Our division delivered record revenue and net income.', 'Reported results', 'Reported'),
+    ('We expect low single-digit sales growth.', 'Forecast', 'Forecast'),
+    ('We never had low single-digit sales growth.', 'Management commentary', ''),
+    ('Our previous guidance was 10%.', 'Management commentary', ''),
+    ('The year was 2020.', 'Management commentary', ''),
+    ('We had constant currency sales growth of 12.4%.', 'Reported results', 'Reported'),
+    ('We expect sales growth of 12.4%.', 'Forecast', 'Forecast'),
+    ('Automation drove a 40% reduction in delivery costs.', 'Reported results', 'Reported'),
+    ('We expect a 40% reduction in delivery costs.', 'Forecast', 'Forecast'),
+]
+for line, kind, badge in timing_cases:
+    assert analysis.statement_type(line) == kind, line
+assert analysis.statement_type('We aim to deliver record revenue.')=='Forecast'
+assert analysis.statement_type('We discussed revenue growth and our pipeline.')=='Management commentary'
+assert analysis.statement_type('We had low single-digit sales growth and expect higher margins.')=='Mixed'
 assert analysis.statement_type('Our target is sales growth of 12.4%.')!='Reported results'
 assert analysis.statement_type('We saw sales growth of 12.4% and expect 9%.')=='Mixed'
 assert not developments(('Costs','Costs declined 10%.','We plan to reduce costs.'))
@@ -280,8 +306,6 @@ for retry, replies, expected in [
             assert json.loads(mock.call_args.args[0]['input'])['questions']==['Follow-up?']
             assert outcome['withheld']==2-expected
 
-requests = []
-
 for primary in analysis.MODELS:
     calls = [['Revenue was $5 million.'], ['Revenue was $6 million.']]
     payload, cost = analysis.prepare(calls, primary)
@@ -294,6 +318,14 @@ for primary in analysis.MODELS:
         outcome = analysis.analyze(calls, payload, second, agree)
         assert sequence == ([primary, second] if second else [primary])
         assert ('reviewed' in outcome) == bool(second)
+
+
+if sys.argv[1:] == ['--quick']:
+    print('Financial, timing and citation checks passed')
+    sys.exit(0)
+
+chrome = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium') or 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+requests = []
 
 
 def simulate(self, payload):
@@ -351,6 +383,14 @@ window.onload=async()=>{
       await inputs[i].onchange()
     }
     if(!sessionStorage.getItem('saved')){
+    for(const [line,amount,allowed] of """ + json.dumps(revenue_cases) + r"""){
+      check(companyScope([line]).allows(0,'revenue',amount)===allowed,'Revenue scope for '+amount+' in '+line)
+    }
+    for(const [line,,badge] of """ + json.dumps(timing_cases) + r"""){
+      const label=document.createElement('span')
+      addTiming(label,line)
+      check(label.textContent.trim()===badge,'Timing for '+line)
+    }
     await listCopies()
     check(!document.querySelector('#demoCalls summary').innerText.includes('Requires Python'),'connected reader can open demo directly')
     check(copies.textContent.includes('Existing workspace'),'upgrade retains old key')

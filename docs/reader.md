@@ -2,6 +2,14 @@
 
 [Quick start](../README.md#quick-start) · [Optional AI setup](api.md)
 
+| If you want to… | Start here |
+| --- | --- |
+| See which topics got more attention | [Overview](#check-what-changed) |
+| Find a quote and read the exchange | [Transcript and Compare](#find-and-cite-a-passage) |
+| Take evidence into a spreadsheet or research note | [Export](#export-a-comparison) |
+| Revisit your selections and add notes | [Analysis](#read-the-analysis) |
+| Continue in another session | [Save and reopen](#save-and-reopen) |
+
 ## Check what changed
 
 New and saved pairs open in **Overview**. Choose **Change calls** to replace a file. Replacing either file clears both selections. If you already have a pair of excerpts, **Resume comparison** returns to them in **Compare**.
@@ -24,6 +32,12 @@ Open two UTF-8 text or Markdown files up to 2 MB each. Convert PDFs to text firs
 - On narrow screens, **Jump to results** moves focus from Find or the expanded excerpts back to the matches.
 
 In **Transcript**, filter by speaker or choose a phrase under **Research** to clear those filters. **Rows** counts visible entries. **Lines** uses the original file numbering, including blank lines. Opening a citation temporarily removes filters and highlights the full passage. Choose **Review in Compare** to return.
+
+### Before you cite a number
+
+- **Speaker.** Labels are inferred from the transcript. Clear the speaker filter and read back to the last named speaker, especially when a question follows an operator’s introduction. An analyst’s assumption in a question is not management guidance.
+- **Period.** Distinguish the quarter of the call from the quarter being forecast. In the Microsoft demo, Q1 and Q2 both discuss Azure growth of 31% to 32% in constant currency. They refer to different future quarters.
+- **Scope and units.** Match a segment to the same segment, and separate quarterly figures from annual totals and run rates. A change from 15% to 17% is two percentage points. Check whether both percentages use the same currency basis.
 
 ### When a search comes up empty
 
@@ -54,7 +68,7 @@ After **Check request**, press **Tab** to reach the consent checkbox if shown, *
 
 Choose **Use these excerpts in Compare** to replace the current selections with both complete passages and clear the search. This works offline with a saved briefing. Markdown includes the briefing’s timing label for each unchanged passage. Adjusting a passage drops its original label. **Save workspace** keeps your selections and the original briefing.
 
-Each new finding labels both excerpts from their wording. **Reported results** indicates a measured outcome, **Forecast** indicates management’s expectations or plans, and **Management commentary** covers other statements. Check the target periods before treating two forecasts as a revision. The reader filters apparent result-versus-forecast comparisons and repeated topics or evidence. It can show fewer than three findings. These checks can miss ambiguous wording.
+Each new finding labels both excerpts from their wording. **Reported results** includes outcomes described in words, such as low single-digit sales growth. That description does not establish an exact percentage. **Forecast** indicates expectations or plans. **Management commentary** covers other statements. Check the target periods before treating two forecasts as a revision. The reader filters apparent result-versus-forecast comparisons and repeated topics or evidence. It can show fewer than three findings. These checks can miss ambiguous wording.
 
 A link such as **Lines 211–213** highlights all three lines in Transcript. **Source excerpt** means the reader shows the original wording in place of an AI summary. This can happen when a sentence continues on another line.
 
@@ -68,7 +82,7 @@ When a comparison passes source checks, **Overview** and **Analysis** show both 
 
 In **Compare**, select a pair or choose **View quote** for a single line. Open **Analyst notes & forecast periods**. If management forecasts Q3 during the Q2 call, enter Q3 as the forecast period. Leave it blank when the period is uncertain. You can record an open question against one quote, such as “Hours disclosed. No hourly rate found.”
 
-Each entry belongs to one line of one transcript. Select that line again to edit the entry. Clear both fields to remove it. **Analysis** shows your comments separately from management’s words. **Copy with notes** includes your labels and notes for the selected excerpts. Ordinary quote copying, file exports and AI requests omit them.
+Each entry belongs to one line of one transcript. Select that line again to edit the entry. Clear both fields to remove it. **Analysis** shows your comments separately from the transcript. **Copy with notes** includes your labels and notes for the selected excerpts. Ordinary quote copying, file exports and AI requests omit them.
 
 ## Save and reopen
 
