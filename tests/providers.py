@@ -1,4 +1,3 @@
-"""Reader provider boundaries. HTTP stays on loopback, outbound transports are simulated."""
 from http.client import HTTPConnection
 from contextlib import closing
 import io

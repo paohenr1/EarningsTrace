@@ -12,7 +12,6 @@ do
     esac
 done
 
-# Inspect the index, including partially staged changes.
 reject_matches() {
     message=$1
     shift
@@ -29,7 +28,6 @@ reject_matches() {
 reject_matches "Use transcript inputs or a configured location instead of a private or personal path." \
     -e '(^|[^[:alnum:]_])private[/\\]|[a-z]:[/\\]+(users|dev|documents and settings)[/\\]|/(users|home)/[^/[:space:]]+/' -- core web
 
-# Issuer identifiers may be compared with input data, never a fixed name.
 issuer='(^|[^[:alnum:]_])(ticker|symbol|company|issuer|companyName|issuerName)'
 literal="[\"'][[:alnum:]]"
 reject_matches "Read issuer metadata from the transcript. Keep company-specific handling in the demo integration." \

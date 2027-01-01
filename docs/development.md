@@ -37,3 +37,11 @@ Keep synthetic transcripts inside tests only. Ship the reader without bundled ca
 Run both browser suites when changing speaker detection, citations, search or financial comparisons. Keep a valid pair next to each rejection case. Include a mixed-basis percentage, a trailing total beside a quarterly figure, a forecast, a movement and a range. Keep the source line and exact amount available for inspection. Never infer a missing figure from other statements.
 
 The local reader does not extract financial results automatically. The optional server checks proposed comparisons in core/analysis.py. Keep section transitions consistent with core/metrics.js for workspace restore. When old rows cannot be trusted under a changed rule, restore the user's selected lines without the numeric comparison. Test both legacy and current saves.
+
+Line numbers start at one and character offsets start at zero. Match quotes against the original text and preserve signs, units and source positions when a sentence spans lines. A call date alone cannot establish the period of a figure.
+
+Workspace saves share immutable transcript files. Commit the removal of a reference before deleting text, then check for remaining references under the database lock. Opening the library retries unfinished deletions. Backups must include committed changes and exclude deleted rows.
+
+## Deferred work
+
+Use a `shortcut:` comment for a deliberate limitation with a concrete trigger for revisiting it. Run `git grep -n 'shortcut:' -- core web tests` to list the current items.

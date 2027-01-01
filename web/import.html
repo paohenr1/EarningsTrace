@@ -318,7 +318,7 @@ h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
 #reader .weak>div{border-top:1px solid var(--rule);padding:12px 8px}
 #reader .missing{display:block;color:var(--fg);margin-bottom:6px;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.ready #workspace{animation:arrive .22s ease-out}@keyframes arrive{from{opacity:0;transform:translateY(8px)}}}
-#jumpResults,#toggleFiles,#undoReset[hidden],#openSaved[hidden]{display:none}
+.jumpResults,#toggleFiles,#undoReset[hidden],#openSaved[hidden]{display:none}
 #openSaved,#undoReset{color:var(--accent)}
 #pages .citation{overflow-wrap:anywhere;color:var(--muted);font-size:14px;line-height:1.6}
 #pages .citation a{display:inline;color:var(--accent);padding:0}
@@ -326,7 +326,8 @@ h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:8px 0}
  #workspace{grid-template-columns:minmax(0,1fr)}
  #workspace .grip{display:none}
  #evidence{position:static}
- #jumpResults{display:block;margin-top:8px;color:var(--accent)}
+ #jumpResults,#preview[open] .jumpResults{display:block;margin-top:8px;color:var(--accent)}
+ #preview .jumpResults{min-height:44px}
 }
 @media(max-width:650px){
  main.ready{margin:8px auto}
@@ -559,7 +560,7 @@ header:has(nav[hidden]) #saveCopy,#library[hidden]{display:none}
 Try the demo or add two transcripts to compare topics. Save your work before refreshing.</div>
 <button id="undoReset" hidden>Undo new comparison</button>
 <details id="demoCalls">
-<summary>Try four real Microsoft calls · FY2025</summary>
+<summary>Try four real Microsoft calls · FY2025<span id="demoRequirement"> · Requires Python 3.10+</span></summary>
 <div id="demoPicker" class="controls" hidden>
 <label>Earlier <select id="demoFirst"><option>Q1</option><option>Q2</option><option selected>Q3</option></select></label>
 <label>Later <select id="demoLast"><option>Q2</option><option>Q3</option><option selected>Q4</option></select></label>
@@ -602,7 +603,7 @@ Try the demo or add two transcripts to compare topics. Save your work before ref
 <details id="devForm">
 <summary>Generate key developments · AI</summary>
 <small>Find up to three developments supported by both calls. One paid request sends both full transcripts.</small>
-<div class="controls"><label>Model <select id="devModel"><!--models--></select></label>
+<div class="controls"><label>Model <select id="devModel"><template data-models></template></select></label>
 <button id="devEstimate">Check request</button></div>
 <div id="devStatus" role="status" tabindex="-1" aria-atomic="true"></div>
 <div id="devConfirm" hidden><label><input type="checkbox" id="devConsent"> I agree to pay for one request.</label>
@@ -622,14 +623,14 @@ Try the demo or add two transcripts to compare topics. Save your work before ref
 <small id="findScope">Search on this device</small>
 <input type="search" aria-describedby="findScope" aria-label="Find in both files" placeholder="Find a phrase in both calls">
 <small id="phraseHint"></small>
-<button id="jumpResults">Jump to results ↓</button>
+<button id="jumpResults" class="jumpResults">Jump to results ↓</button>
 </div>
 <div id="qa" hidden>
 <p id="qaOffline" hidden>Ask AI needs the Python reader. Run <code>python core/analysis.py</code> and open <a href="http://127.0.0.1:8766/web/import.html">the local reader</a>.</p>
 <div id="qaForm" hidden>
 <small id="qaInfo"></small>
 <label>Question (optional)<textarea aria-describedby="qaInfo" maxlength="500" id="ask" rows="2" placeholder="What changed in demand?"></textarea></label>
-<label>Research model<select id="qaModel"><!--models--></select></label>
+<label>Research model<select id="qaModel"><template data-models></template></select></label>
 <label id="retryOption"><input type="checkbox" id="qaRetry" checked> Retry withheld questions once with GPT-6.1 Terra</label>
 <button id="qaEstimate">Estimate cost</button>
 <div id="qaStatus" role="status"></div>
@@ -643,8 +644,8 @@ Try the demo or add two transcripts to compare topics. Save your work before ref
 <div id="connected" hidden>
 <details><summary id="settingsTitle">Model settings</summary>
 <div class="settings">
-<label>Analysis model<select id="model"><!--models--></select></label>
-<label>Independent review<select id="reviewer"><option value="">Off</option><!--models--></select></label>
+<label>Analysis model<select id="model"><template data-models></template></select></label>
+<label>Independent review<select id="reviewer"><option value="">Off</option><template data-models></template></select></label>
 </div></details>
 <p id="transfer"></p>
 <button id="estimate" disabled>Estimate locally</button>
@@ -681,7 +682,8 @@ Try the demo or add two transcripts to compare topics. Save your work before ref
 </dialog>
 <small id="copyStatus" role="status"></small>
 <textarea id="quoteText" aria-label="Quotes for manual copying" readonly hidden rows="6"></textarea>
-<details id="preview" hidden><summary>Transcript excerpts</summary><span id="quoteJumps" hidden></span><div role="region" aria-label="Selected excerpts and context" tabindex="0"></div></details>
+<details id="preview" hidden><summary>Transcript excerpts</summary><span id="quoteJumps" hidden></span><div role="region" aria-label="Selected excerpts and context" tabindex="0"></div>
+<button class="jumpResults">Jump to results ↓</button></details>
 <details id="annotations" hidden>
 <summary>Analyst notes &amp; forecast periods</summary>
 <small>Optional. Save the workspace to keep notes with their lines. Only Copy with notes includes them.</small>
@@ -755,7 +757,7 @@ function detectSpeakers(lines){
       seen.add(cue[1])
     }
   }
-  // Prepared remarks often use a standalone cue followed by several paragraphs.
+
   const executives=new Set()
   for(const line of lines.slice(0,30)){
     for(const match of line.matchAll(/\b([A-Z][a-z]+ [A-Z][a-z]+), (?:chairman|chief (?:financial|executive|operating|accounting) officer|CEO|CFO|COO)\b/g)){
@@ -779,13 +781,13 @@ function detectSpeakers(lines){
     }
     const heading=/^#{1,6}\s+/.test(text)
     text=text.replace(/^#{1,6}\s+/,'')
-    if(heading)text=text.replace(/\s+#+$/,'')
+    if(heading)text=text.replace(/(?<!\s)\s+#+$/,'')
     text=text.replace(/^\*\*\s*([^*:]+):\s*\*\*/, '$1: ').trim()
     text=text.replace(/^(\*\*|__)([^:]+?)(:?)\1(?=\s|:|$)/,'$2$3')
     text=text.replace(/^(\*\*|__)([^:]+:.+)\1$/,'$2')
     const cue=/^([^:]{1,100}):\s*(.*)$/.exec(text)
     const label=(cue?cue[1]:text).trim()
-    const parts=label.split(/\s+(?:--?|[–—])\s+|,\s*/)
+    const parts=label.split(/(?<!\s)\s+(?:--?|[–—])\s+|,\s*/)
     let next=null
     const titled=cue&&name.test(parts[0])&&/^(?:(?:SVP|EVP) and )?(?:CEO|CFO|COO|president)$/i.test(parts[1])
     if(titled||parts.length===2&&name.test(parts[0])&&roles.test(parts[1])){
@@ -805,13 +807,14 @@ function detectSpeakers(lines){
   })
 }
 const query=document.querySelector('input[type=search]')
-document.querySelector('#jumpResults').onclick=()=>{
+function jumpToResults(){
   const panel=document.querySelector('#reader section')
   const target=panel.querySelector('input[type=radio],.broaden:not([hidden])')||panel
   if(target===panel)panel.tabIndex=-1
   target.focus({preventScroll:true})
   panel.scrollIntoView({block:'start'})
 }
+for(const button of document.querySelectorAll('.jumpResults'))button.onclick=jumpToResults
 const pair=new Map()
 const labels=['Earlier call','Later call']
 const reports=new Map()
@@ -900,7 +903,9 @@ const searchBar=document.querySelector('#searchBar')
 const findMode=document.querySelector('#findMode'),askMode=document.querySelector('#askMode')
 document.querySelector('#qaForm').hidden=!connected
 document.querySelector('#qaOffline').hidden=connected
-document.querySelector('#qaInfo').textContent='Paid · Run research sends both full calls and your question to '+destination+'. Leave the question blank for suggestions.'
+const missingKey=document.documentElement.dataset.missingKey
+const setupHint=missingKey?'Set '+missingKey+' or restart with --key prompt. ':''
+document.querySelector('#qaInfo').textContent=setupHint+'Paid · Run research sends both full calls and your question to '+destination+'. Leave the question blank for suggestions.'
 function setSearchMode(ai){
   findMode.setAttribute('aria-pressed',String(!ai))
   askMode.setAttribute('aria-pressed',String(ai))
@@ -1152,7 +1157,7 @@ async function requestAnalysis(paid){
   }
 }
 function renderComparison(result,calls){
-  // Saved comparisons may predate the scope checks.
+
   const scopes=calls.map(call=>companyScope(call.lines))
   for(const pass of [result,result.reviewed].filter(Boolean)){
     const kept=pass.rows.filter(row=>row.amounts.length===2&&row.amounts.every(({index,literal},i)=>{
@@ -1177,7 +1182,7 @@ function renderComparison(result,calls){
   }
   const display=(rows,prefix='')=>{
     for(const {metric,amounts,approximate,basis,trailing} of rows){
-      const [change]=metricChanges(...amounts.map(m=>new Map([[metric,m]])))
+      const change=metricChange(metric,amounts)
       if(basis)change.cells[0]=basis+' '+change.cells[0]
       if(trailing)change.cells[0]+=' (trailing 12 months)'
       addChange(findings,calls,change,prefix+(approximate?'≈ ':''),amounts)
@@ -1236,27 +1241,25 @@ function highlightText(excerpt,literal){
   mark.textContent=literal
   excerpt.replaceChildren(content.slice(0,at),mark,content.slice(at+literal.length))
 }
-function addChange(box,calls,{indices,text,cells,values},prefix='',amounts=[]){
+function addChange(box,calls,{indices,text,cells,values},prefix,amounts){
   const button=document.createElement('button')
   button.dataset.change=text
   button.dataset.lines=indices.map(i=>i+1).join(',')
-  {
-    const spans=values=>values.map(value=>{
-      const span=document.createElement('span')
-      span.textContent=value
-      return span
-    })
-    if(!box.querySelector('.head')){
-      const head=document.createElement('div')
-      head.className='head'
-      head.append(...spans(['Metric','Earlier','Later','Change']))
-      box.append(head)
-    }
-    button.setAttribute('aria-label',prefix+cells[0]+', earlier '+cells[1]+', later '+cells[2]+', change '+cells[3]+'. Show sources')
-    button.replaceChildren(...spans([prefix+cells[0],...cells.slice(1)]))
-    drawBars([button.children[1],button.children[2]],values)
-    amounts.forEach(({literal},i)=>button.children[i+1].dataset.literal=literal)
+  const spans=values=>values.map(value=>{
+    const span=document.createElement('span')
+    span.textContent=value
+    return span
+  })
+  if(!box.querySelector('.head')){
+    const head=document.createElement('div')
+    head.className='head'
+    head.append(...spans(['Metric','Earlier','Later','Change']))
+    box.append(head)
   }
+  button.setAttribute('aria-label',prefix+cells[0]+', earlier '+cells[1]+', later '+cells[2]+', change '+cells[3]+'. Show sources')
+  button.replaceChildren(...spans([prefix+cells[0],...cells.slice(1)]))
+  drawBars([button.children[1],button.children[2]],values)
+  amounts.forEach(({literal},i)=>button.children[i+1].dataset.literal=literal)
   button.onclick=event=>{
     query.value=''
     query.dispatchEvent(new Event('input'))
@@ -1392,7 +1395,7 @@ viewQuote.onclick=()=>{
   showQuote(viewQuote.getAttribute('aria-expanded')==='false')
   revealPassage()
 }
-// Positions refer to the loaded transcript. Line numbers are one-based, offsets are zero-based.
+
 function passageAt(label,span){
   const {file,lines}=reports.get(label)
   const {number,last,offset,until,timing}=span
@@ -1643,21 +1646,39 @@ const questions=[
   ['capital expenditure','How did capital spending change?'],
   ['risk','Which risks came up?']
 ]
-query.addEventListener('input',()=>{
+let searchFrame=null
+function searchCalls(){
+  cancelAnimationFrame(searchFrame)
+  searchFrame=null
+  for(const report of reports.values())report.locate()
+}
+query.addEventListener('blur',()=>{if(searchFrame!==null)searchCalls()})
+query.addEventListener('input',event=>{
+  contextSearch=null
   setSearchMode(false)
   const phrase=query.value.trim()
   syncQuestions()
   const preset=questions.find(([term])=>term===phrase.toLowerCase())
   document.querySelector('#phraseHint').textContent=preset?.[1]||''
+  if(event instanceof InputEvent)searchFrame??=requestAnimationFrame(searchCalls)
+  else searchCalls()
 })
 function syncQuestions(){
   const phrase=query.value.trim().toLowerCase()
   for(const button of document.querySelectorAll('#questions button'))button.setAttribute('aria-pressed',String(button.dataset.phrase===phrase))
 }
 function matchedTopics(){
-  return questions.map(([phrase,question])=>{
-    const matcher=searchPattern(phrase)
-    const counts=labels.map(label=>reports.get(label).lines.filter(line=>matcher.test(line)).length)
+  const totals=labels.map(label=>{
+    const report=reports.get(label)
+    return report.topicCounts??=questions.map(([phrase])=>{
+      const matcher=searchPattern(phrase)
+      let count=0
+      for(const line of report.lines)if(matcher.test(line))count++
+      return count
+    })
+  })
+  return questions.map(([phrase,question],i)=>{
+    const counts=totals.map(values=>values[i])
     return {phrase,question,counts}
   }).filter(topic=>topic.counts.some(Boolean))
 }
@@ -1674,7 +1695,6 @@ function restoreSearch({search,broader}){
     if(rows.length)reports.get(labels[i]).restoreBroader(rows)
   })
 }
-query.addEventListener('input',()=>{contextSearch=null})
 function readSource(label,index,quote,details={}){
   const previous=searchSnapshot()
   query.value=''
@@ -1858,8 +1878,8 @@ function showPage(){
       for(const {phrase,counts,delta} of topics){
         const button=add('button','',chart)
         const name=phrase[0].toUpperCase()+phrase.slice(1)
-        const change=delta===0?'No change':Math.abs(delta)+(delta>0?' more':' fewer')
-        button.setAttribute('aria-label',name+' · Earlier '+counts[0]+' · Later '+counts[1]+' · '+change+(delta?' matching '+(Math.abs(delta)===1?'line':'lines'):'')+'. Read matches')
+        const change=delta===0?'Same number of lines':Math.abs(delta)+(delta>0?' more':' fewer')+(Math.abs(delta)===1?' line':' lines')
+        button.setAttribute('aria-label',name+' · Earlier '+counts[0]+' · Later '+counts[1]+' · '+change+'. Read matches')
         add('strong',name,button)
         const bars=counts.map((n,i)=>{
           const bar=add('span',i?'Later':'Earlier',button)
@@ -1994,11 +2014,11 @@ function updateWorkspace(){
   showPage()
   if(!restoring)focusView()
 }
-function setFile(input,file){
+function setFile(input,file,savedSource){
   const transfer=new DataTransfer()
   if(file)transfer.items.add(file)
   input.files=transfer.files
-  return input.onchange()
+  return input.onchange({savedSource})
 }
 async function newComparison(){
   if(busy||!discardResults(true))return false
@@ -2279,7 +2299,7 @@ for(const label of labels){
   }
   controls.hidden=true
   let accepted=null
-  input.onchange=async()=>{
+  input.onchange=async({savedSource}={})=>{
     const file=input.files[0]
     const reject=reason=>{
       const restored=new DataTransfer()
@@ -2291,13 +2311,14 @@ for(const label of labels){
     if(file){
       if(!/\.(txt|md|markdown)$/i.test(file.name)||file.size>2000000)
         return reject('Choose a text or Markdown file up to 2 MB.')
-      try{data=await file.text()}catch{
+      try{data=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())}catch(error){
+        if(input.files[0]===file&&error instanceof TypeError)return reject('Choose a UTF-8 text file.')
         if(input.files[0]===file)reject('Could not read this file.')
         return
       }
       if(input.files[0]!==file)return
       if(!data.trim())return reject('This file is empty. Choose another transcript.')
-      if((busy&&!restoring)||!discardResults(true))return reject()
+      if((busy&&!restoring&&!savedSource)||!discardResults(true))return reject()
     }
     if(file&&!reports.size)history.replaceState(null,'','#view-overview')
     savedComparison=savedAnswer=null
@@ -2336,7 +2357,7 @@ for(const label of labels){
       for(const name of names)speaker.add(new Option(name,name))
       speaker.hidden=!names.length
       search()
-      reports.set(label,{lines,origin:demoSourceFor(lines),speakers,locate:search,notes:new Map(),get matchCount(){return matches.length},get broader(){return additional},
+      reports.set(label,{lines,tags:savedSource?.tags,origin:demoSourceFor(lines),speakers,locate:search,notes:new Map(),get matchCount(){return matches.length},get broader(){return additional},
       restoreBroader(rows){
         if(!pattern)return
         position=Math.max(0,matches.length-1)
@@ -2383,7 +2404,6 @@ for(const label of labels){
       updateWorkspace()
     }catch{if(input.files[0]===file)message.textContent='Could not read this file.'}
   }
-  query.addEventListener('input',()=>{if(lines.length)search()})
 }
 function confirmSave(message){
   const confirmation=document.createElement('span')
@@ -2432,9 +2452,7 @@ function showSources(sources){
       try{
         const {text}=await deviceRequest('source',{digest:source.digest})
         const file=new File([text],source.name)
-        setBusy(false)
-        await setFile(uploads[i],file)
-        if(uploads[i].files[0]===file&&reports.has(label))reports.get(label).tags=source.tags
+        await setFile(uploads[i],file,source)
       }catch{saveStatus.textContent='Could not load that transcript. Check the local reader and saved files.'}
       finally{setBusy(false)}
     }
@@ -2655,9 +2673,8 @@ async function openCopy(key,local,undo){
         }
       }
     }
-    await Promise.all(saved.files.map((f,i)=>setFile(uploads[i],new File([f.text],f.name))))
+    await Promise.all(saved.files.map((f,i)=>setFile(uploads[i],new File([f.text],f.name),f)))
     if(reports.size!==2)throw Error()
-    saved.files.forEach((file,i)=>reports.get(labels[i]).tags=file.tags)
     mode.value=saved.mode
     for(const select of [model,reviewer]){
       const value=saved[select.id]

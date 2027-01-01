@@ -1,4 +1,3 @@
-"""Temporary SQLite library, two fresh Chrome profiles and no provider calls."""
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from pathlib import Path
@@ -39,6 +38,10 @@ window.onload=async()=>{
       await setFile(uploads[1],new File(['CFO: Demand fell.'],'ACE Q2 2025.md'))
       history.replaceState(null,'','#view-compare')
       showPage()
+      askMode.click()
+      const info=document.getElementById(ask.getAttribute('aria-describedby'))
+      check(info.innerText.includes('OPENAI_API_KEY')&&info.innerText.includes('--key prompt')&&qaSend.disabled,'missing key guidance before estimate')
+      findMode.click()
       query.value='demand'
       query.dispatchEvent(new Event('input'))
       for(const row of document.querySelectorAll('#reader input[type=radio]'))row.click()
@@ -208,6 +211,8 @@ class TestHandler(analysis.Handler):
 
 def run(root,step):
     with analysis.ThreadingHTTPServer(('127.0.0.1',0),TestHandler) as server:
+        if step=='save':
+            server.provider.key=None
         if step=='restore':
             server.provider=analysis.Provider('anthropic',['example-a','example-b'],limit=1)
             server.provider.key='offline'

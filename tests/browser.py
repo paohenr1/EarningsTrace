@@ -1,4 +1,3 @@
-"""Browser smoke tests against a standalone checkout, using synthetic files."""
 import os
 from pathlib import Path
 import shutil
@@ -15,8 +14,8 @@ addEventListener('load',async()=>{
   try{
     const find=s=>document.querySelector(s)
     {
-      const cash=(value,unit)=>new Map([['cash flow',{value,unit,index:0}]])
-      const [change]=metricChanges(cash(-500,'$M'),cash(1.5,'$B'))
+      const change=metricChange('cash flow',[{value:-500,unit:'$M',index:0},{value:1.5,unit:'$B',index:1}])
+      verify(change.text==='Cash flow · −$500M → $1.5B (+$2,000M)','saved comparison label preserves mixed units')
       const cells=[document.createElement('span'),document.createElement('span')]
       drawBars(cells,change.values)
       const [early,late]=cells.map(cell=>cell.firstChild.style)
@@ -63,6 +62,7 @@ addEventListener('load',async()=>{
       verify(repeated.join('|')==='Operator|Susan Li||Susan Li|','recurring name labels')
       const comparing=()=>find('#workspace').getClientRects().length>0
       verify(!comparing(),'empty start')
+      verify(find('#demoCalls summary').innerText.includes('Requires Python 3.10+'),'standalone demo requirement visible before opening')
       verify(find('#demoCalls summary').getBoundingClientRect().top<find('#files').getBoundingClientRect().top,'demo before upload areas')
       const light=document.body.classList.contains('light')
       find('#theme').click()
@@ -84,7 +84,7 @@ addEventListener('load',async()=>{
       checkScales()
       const initialTopics=find('#topics').innerText
       verify(find('#topics button').getAttribute('aria-label').includes('Revenue · Earlier 1 · Later 1'),'initial topic counts')
-      verify(find('#topics b').innerText==='No change'&&find('#topics h2').innerText.includes('Lines'),'counts have units and a plain-language comparison')
+      verify(find('#topics b').innerText==='Same number of lines'&&find('#topics button').getAttribute('aria-label').includes('Same number of lines')&&find('#topics h2').innerText.includes('Lines'),'counts have units and a plain-language comparison')
       await visit(find('nav a[href="#view-compare"]'))
       verify(comparing()&&!find('#metrics')&&find('#preview').hidden&&find('#download').disabled,'manual comparison starts empty')
       verify(!find('#files').getClientRects().length,'loaded calls start compact')
@@ -119,7 +119,14 @@ addEventListener('load',async()=>{
       picks[1].click()
       verify(!find('#download').disabled,'manual pair')
       verify(!find('#preview').open&&!find('#nearby').getClientRects().length,'pair starts collapsed')
+      const returnToResults=find('#preview .jumpResults')
+      verify(!returnToResults.getClientRects().length,'no shortcut on closed evidence')
       find('#preview summary').click()
+      if(innerWidth<=950){
+        verify(returnToResults.getBoundingClientRect().height>=44&&positionOf(returnToResults)>=find('#preview>div').getBoundingClientRect().bottom-1,'shortcut below evidence')
+        returnToResults.click()
+        verify(document.activeElement===picks[0]&&picks[0].checked&&picks[1].checked,'return to results keeps both selections')
+      }else verify(!returnToResults.getClientRects().length,'desktop results already beside evidence')
       const selectedStarts=[...document.querySelectorAll('#preview .passage')].map(el=>el.getBoundingClientRect().top)
       verify([...document.querySelectorAll('#preview .context')].every(el=>el.getBoundingClientRect().top>el.parentElement.querySelector('.passage').getBoundingClientRect().top),'selected text precedes surrounding lines')
       if(innerWidth>=1200)verify(Math.abs(selectedStarts[0]-selectedStarts[1])<2,'paired selections aligned')
@@ -189,6 +196,28 @@ addEventListener('load',async()=>{
       await second.onchange()
       verify(!comparing() && find('.drop.loaded span').textContent==='first.md' &&
         find('.drop:last-child small').textContent.includes('empty'),'invalid second')
+      {
+        const original=deviceRequest
+        const source={name:'Transit Q2 FY2025.txt',tags:['Transit','Q3 FY2025'],digest:'example'}
+        const padded='Revenue'+' '.repeat(16000)+'rose.'
+        showSources([source])
+        const picker=find('#reuse select:last-child')
+        picker.selectedIndex=1
+        let release
+        deviceRequest=()=>new Promise(resolve=>release=resolve)
+        const pending=picker.onchange()
+        verify(second.disabled,'saved source locks uploads during fetch')
+        release({text:'Avery Smith — CFO\n'+padded})
+        await Promise.resolve()
+        verify(second.disabled,'saved source locks uploads through file read')
+        await pending
+        deviceRequest=original
+        verify(!second.disabled&&find('#callSummary .later').textContent.includes('Q3 FY2025'),'saved period on first render')
+        verify(reports.get(labels[1]).speakers[1]==='Avery Smith'&&reports.get(labels[1]).lines[1]===padded,'padded source and speaker')
+        await setFile(second,new File([new Uint8Array([255])],'invalid.txt'))
+        verify(second.files[0].name===source.name&&find('.drop:last-child small').textContent.includes('UTF-8')&&
+          find('#callSummary .later').textContent.includes('Q3 FY2025'),'reject invalid UTF-8 before replacing evidence')
+      }
       for(const input of document.querySelectorAll('#files input[type=file]')){
         const files=new DataTransfer()
         files.items.add(new File(['Margin\rRevenue <b>rose</b>\r\nRevenue B\nRevenue C'],'test.txt'))
@@ -211,12 +240,9 @@ addEventListener('load',async()=>{
       const panels=[...document.querySelectorAll('section')]
       async function loadCall(panel,name,body){
         const field=document.querySelectorAll('#files input')[panels.indexOf(panel)]
-        const dt=new DataTransfer()
-        dt.items.add(new File([body],name))
-        field.files=dt.files
-        // Keep large fixture reads on the virtual clock. The initial pair uses native File.text().
-        field.files[0].text=async()=>body
-        await field.onchange()
+        const file=new File([body],name)
+        file.arrayBuffer=async()=>new TextEncoder().encode(body).buffer
+        await setFile(field,file)
       }
       function searchFiles(value){
         find('[type=search]').value=value
@@ -241,7 +267,7 @@ addEventListener('load',async()=>{
       await loadCall(panels[0],'earlier.txt','Demand grew. Demand grew again.\nRevenue was flat.')
       await loadCall(panels[1],'later.txt','Revenue grew.\nDemand fell.\nWe expect Q2 demand to recover.\nDemand remained uneven.')
       await visit(find('nav a'))
-      verify(find('#topics button').getAttribute('aria-label').includes('Demand · Earlier 1 · Later 3')&&find('#topics b').textContent==='2 more','largest shift and one count per line')
+      verify(find('#topics button').getAttribute('aria-label').includes('Demand · Earlier 1 · Later 3')&&find('#topics b').textContent==='2 more lines','largest shift and one count per line')
       find('#outlook button').click()
       verify(main.dataset.view==='transcript'&&document.activeElement.name==='Later call'&&find('#reader mark').textContent==='We expect Q2 demand to recover.','outlook opens exact source')
       await visit(find('nav a[href="#view-compare"]'))
@@ -263,7 +289,20 @@ addEventListener('load',async()=>{
         panel.querySelector('footer button:last-child').click()
         verify(panel.querySelector('p small').textContent==='Line 11','paging')
       }
-      searchFiles('seasonal demand')
+      {
+        const results=panels[0].querySelector('div')
+        const updates=new MutationObserver(()=>{})
+        updates.observe(results,{childList:true})
+        query.focus()
+        for(const word of ['season','seasonal','seasonal demand']){
+          query.value=word
+          query.dispatchEvent(new InputEvent('input'))
+        }
+        query.blur()
+        verify(updates.takeRecords().length===1&&panels.every(panel=>panel.querySelector('mark')?.textContent==='seasonal demand'),
+          'rapid typing renders the final search once in both calls before leaving Find')
+        updates.disconnect()
+      }
       for(let i=0;i<10;i++)panels[0].querySelector('footer button:last-child').click()
       verify(panels[0].querySelector('[aria-current] small').textContent==='Line 11'&&
         panels[1].querySelector('[aria-current] small').textContent==='Line 1','independent passage cursors cross pages')
@@ -415,7 +454,6 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         path.write_text((root/'web'/path.name).read_text(encoding='utf8')+'<script>'+script+'</script>',encoding='utf8')
         expected='PASS'
         if width<500:
-            # Desktop Chrome may clamp a requested window to a wider minimum.
             path=temp/'web'/'viewport.html'
             path.write_text('<script>onmessage=e=>document.body.textContent=e.data</script>'
                             f'<iframe width="{width}" height="780" src="import.html#overview"></iframe>')

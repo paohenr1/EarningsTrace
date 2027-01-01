@@ -1,4 +1,3 @@
-"""Local workspace snapshots. The database owns references to immutable UTF-8 files."""
 from contextlib import closing, contextmanager
 from hashlib import sha256
 import json
@@ -42,7 +41,6 @@ class Library:
         self.files.mkdir(mode=0o700, parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
             db.execute('PRAGMA foreign_keys=ON')
-            # Serialize filesystem operations with the references, even across launchers.
             db.execute('BEGIN IMMEDIATE')
             db.execute('''CREATE TABLE IF NOT EXISTS workspaces(
                 id TEXT PRIMARY KEY, saved INTEGER NOT NULL, name TEXT NOT NULL, state TEXT NOT NULL)''')
@@ -133,8 +131,8 @@ class Library:
         with self.transaction() as db:
             if action == 'list':
                 keys, sources = {}, {}
-                for uid, saved, name, slot, digest, filename, company, period in db.execute(
-                    '''SELECT id,saved,name,slot,digest,filename,company,period
+                for uid, saved, name, digest, filename, company, period in db.execute(
+                    '''SELECT id,saved,name,digest,filename,company,period
                        FROM workspaces JOIN sources ON workspace=id ORDER BY saved DESC,id,slot'''):
                     keys.setdefault(uid,[saved,uid,name]).append((company+' '+period).strip())
                     sources.setdefault(digest, dict(digest=digest, name=filename, tags=[company,period]))
@@ -160,17 +158,14 @@ class Library:
                 raise ValueError
             db.execute('DELETE FROM workspaces WHERE id=?',(uid,))
             db.executemany('INSERT OR IGNORE INTO cleanup VALUES (?)',[(r[0],) for r in rows])
-        # Commit removal first. Recheck references under a new lock before cleanup.
         try:
             with self.transaction() as db:
                 self.cleanup(db)
         except (OSError, sqlite3.Error):
-            # The next library listing retries the durable cleanup queue.
             pass
         return {}
 
     def backup(self):
-        """Keep the latest two explicit backups, excluding indexes and caches."""
         if not self.database.exists():
             raise ValueError('No local workspaces to back up.')
         folder = self.root / 'backups'
@@ -180,7 +175,6 @@ class Library:
             with TemporaryDirectory(dir=folder) as temp:
                 snapshot = Path(temp) / 'earningstrace.db'
                 staging = Path(temp) / 'pending.zip'
-                # Include committed WAL pages and omit free pages from deleted rows.
                 with closing(sqlite3.connect(self.database)) as reader:
                     reader.execute('VACUUM INTO ?', (str(snapshot),))
                 with ZipFile(staging, 'w', compression=ZIP_DEFLATED) as out:

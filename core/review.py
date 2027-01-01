@@ -1,4 +1,3 @@
-"""Preview an EarningsTrace pair and optionally request one OpenAI review."""
 import argparse
 import json
 import os
@@ -48,7 +47,7 @@ def review(payload, key):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Preview an EarningsTrace pair and optionally request one OpenAI review.')
     parser.add_argument("pair", type=Path)
     args = parser.parse_args()
     try:

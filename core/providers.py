@@ -1,4 +1,3 @@
-"""One destination and one credential per local reader process."""
 import argparse
 from getpass import getpass, GetPassWarning
 from http.client import HTTPException
@@ -90,7 +89,6 @@ class Provider:
                     unknown=self.attempts-self.measured)
 
     def send(self, payload):
-        # The reader serializes the full analysis, including second passes.
         if not self.key or (self.limit is not None and self.attempts >= self.limit):
             raise ValueError('Missing key or limit reached')
         headers, data = encode(self.kind, payload, self.key)
@@ -114,7 +112,7 @@ class Provider:
 
 
 def configure():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='One destination and one credential per local reader process.')
     parser.add_argument('--provider', choices=PRESETS, default='openai')
     parser.add_argument('--model', action='append', default=[], help='Model ID for non-OpenAI providers. Repeat for more options.')
     parser.add_argument('--endpoint', help='Trusted HTTPS chat completions URL for compatible mode.')
@@ -145,7 +143,6 @@ def configure():
             if type(backend).__module__ not in ('keyring.backends.Windows','keyring.backends.macOS','keyring.backends.SecretService'):
                 parser.error('Use a native system keyring or --key prompt.')
             service = 'EarningsTrace '+client.url
-            # Keep existing credentials in place so save and forget use the same entry.
             legacy = 'Callnote '+client.url
             if backend.get_password(legacy,'api') is not None:
                 service = legacy
