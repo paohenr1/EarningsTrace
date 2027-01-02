@@ -7,7 +7,7 @@ do
         README.md|LICENSE|.gitattributes|.gitignore|.githooks/pre-commit|docs/development.md|tests/browser.py|tests/analysis.py) ;;
         core/metrics.js|core/review.py|core/providers.py|core/analysis.py|core/workspaces.py|tests/workspaces.py|tests/providers.py) ;;
         web/demo.js|web/sidebars.js|web/style.css|web/index.html|web/import.html) ;;
-        docs/reader.jpg|docs/reader.md|docs/api.md|CONTRIBUTING.md|.github/workflows/checks.yml) ;;
+        docs/reader.jpg|docs/walkthrough.gif|docs/reader.md|docs/api.md|CONTRIBUTING.md|.github/workflows/checks.yml) ;;
         *) echo "Blocked file outside the public list: $path" >&2; exit 1;;
     esac
 done
