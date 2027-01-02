@@ -7,7 +7,12 @@
 
 Have two transcripts? [Open them offline](#use-your-own-transcripts) in your browser. Starting without files? [Try two Microsoft calls](#try-the-microsoft-demo) with Python. Neither path requires an account or API key.
 
-![Microsoft FY2025 Q3 and Q4 Overview showing topic counts and management outlook for both calls](docs/reader.jpg)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/reader.jpg">
+  <img src="docs/walkthrough.gif" alt="EarningsTrace compares Microsoft FY2025 Q3 and Q4. Search for free cash flow, select Amy Hood’s remarks in each call and preview the quotes with their source lines.">
+</picture>
+
+[View a still image](docs/reader.jpg) · [Try this comparison](#try-the-microsoft-demo)
 
 ## Quick start
 
