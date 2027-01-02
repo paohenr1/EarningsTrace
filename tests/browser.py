@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import threading
 
 root = Path(__file__).resolve().parents[1]
 chrome = (os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
@@ -444,11 +445,9 @@ addEventListener('load',async()=>{
         exported.includes('Q1 FY2025')&&exported.includes('Q2 FY2025')&&exported.includes('Line 4')&&
         exported.includes('Line 3')&&exported.includes('What changed?'),'analyst questions retain attribution and source')
     }
-    if(parent!==window)parent.postMessage('PASS '+innerWidth,'*')
-    else document.body.textContent='PASS'
+    console.log('Reader test PASS'+(parent===window?'':' '+innerWidth))
   }catch(e){
-    if(parent!==window)parent.postMessage('FAIL '+e,'*')
-    else document.body.textContent='FAIL '+e
+    console.log('Reader test FAIL '+e+' '+e.stack)
   }
 })
 """
@@ -461,17 +460,23 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         '--user-data-dir='+str(temp/'profile'),'--virtual-time-budget=3000','--dump-dom',
         (temp/'web/index.html').as_uri()],capture_output=True,timeout=60,check=True)
     assert b'id="files"' in entry.stdout and b'Orchard Ferry' not in entry.stdout, 'entry opens empty reader'
-    for name,width in [('import',1280),('import',1024),('import',768),('import',390),('import',320)]:
-        path=temp/'web'/(name+'.html')
-        path.write_text((root/'web'/path.name).read_text(encoding='utf8')+'<script>'+script+'</script>',encoding='utf8')
-        expected='PASS'
+    reader=temp/'web'/'import.html'
+    reader.write_text(reader.read_text(encoding='utf8')+'<script>'+script+'</script>',encoding='utf8')
+    for width in (1280,1024,768,390,320):
+        path=reader
         if width<500:
             path=temp/'web'/'viewport.html'
-            path.write_text('<script>onmessage=e=>document.body.textContent=e.data</script>'
-                            f'<iframe width="{width}" height="780" src="import.html#overview"></iframe>')
-            expected=f'PASS {width}'
-        result=subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
-            '--user-data-dir='+str(temp/'profile'),f'--window-size={width},900','--virtual-time-budget=30000','--dump-dom',
-            path.as_uri()+'#overview'],capture_output=True,timeout=90,check=True)
-        assert f'>{expected}</body>'.encode() in result.stdout,result.stdout[-240:]
-        print(name,width,'passed')
+            path.write_text(f'<iframe width="{width}" height="780" src="import.html#overview"></iframe>')
+        with subprocess.Popen([chrome,'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
+                '--user-data-dir='+str(temp/str(width)),f'--window-size={width},900','--enable-logging=stderr',
+                path.as_uri()+'#overview'],stderr=subprocess.PIPE) as browser:
+            timeout=threading.Timer(60,browser.kill)
+            timeout.start()
+            try:
+                result=next((line for line in browser.stderr if b'Reader test ' in line),b'No browser result')
+                expected=f'PASS {width}' if width<500 else 'PASS'
+                assert f'Reader test {expected}"'.encode() in result,result
+            finally:
+                timeout.cancel()
+                browser.terminate()
+        print('import',width,'passed')
