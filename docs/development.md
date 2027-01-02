@@ -1,6 +1,10 @@
 # Development
 
-Start with [the quick start](../README.md#quick-start). The browser opens `web/index.html` and loads `web/import.html`. The optional loopback server in `core/analysis.py` uses `core/providers.py` for AI connections and `core/workspaces.py` for local saves.
+Follow the [quick start](../README.md#quick-start) from a fresh clone. No package installation or build step is required.
+
+- **Browser** — Open `web/index.html` with your own transcripts. It loads the reader in `web/import.html`.
+- **Local server** — Run `python core/analysis.py --max-requests 0` to try the Microsoft demo with provider calls disabled. The server uses `core/providers.py` for AI connections and `core/workspaces.py` for local saves.
+- **Terminal review** — `core/review.py` runs separately. The server's request limit does not apply to [terminal reviews](api.md#review-only-the-selected-excerpts).
 
 ## Check a change locally
 
@@ -30,7 +34,7 @@ The suites use simulated provider responses and temporary browser profiles. They
 
 The [Reader checks workflow](../.github/workflows/checks.yml) runs the repository guard and all four suites on pull requests. A new run cancels an older run on the same pull request. Public repositories also run the checks on pushes to `main`. To test a branch manually, choose **Actions → Reader checks → Run workflow**.
 
-- Review every new file before extending the public file list.
+- For a new file, run `git check-ignore -v -- path/to/file` to see whether an ignore rule applies. Review the file before adding its exact path to `.githooks/pre-commit`. New top-level files also need an exception in `.gitignore`.
 - Supply transcripts through the importer. The guard rejects literal private workspace paths and common personal directories in `core/` and `web/`.
 - Keep demo source recognition in `web/demo.js`. The Python demo fetcher is `microsoft_call` in `core/analysis.py`. General citation and export code uses metadata from the imported report.
 - The guard flags direct string comparisons on issuer fields and literal filename prefix checks outside `web/demo.js`. For example, `company === 'Example'` fails. Comparing two inputs such as `company === selectedCompany` is allowed. Review aliases, computed paths and indirect lookups manually.
