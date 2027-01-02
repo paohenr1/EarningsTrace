@@ -32,7 +32,7 @@ The suites use simulated provider responses and temporary browser profiles. They
 
 ## Before sharing changes
 
-The [Reader checks workflow](../.github/workflows/checks.yml) runs the repository guard and all four suites on pull requests. A new run cancels an older run on the same pull request. Public repositories also run the checks on pushes to `main`. To test a branch manually, choose **Actions → Reader checks → Run workflow**.
+The [Reader checks workflow](../.github/workflows/checks.yml) runs the repository guard and all four suites on pull requests, using two workers. The local commands above remain serial for troubleshooting. A new run cancels an older run on the same pull request. Public repositories also run the checks on pushes to `main`. To test a branch manually, choose **Actions → Reader checks → Run workflow**.
 
 - For a new file, run `git check-ignore -v -- path/to/file` to see whether an ignore rule applies. Review the file before adding its exact path to `.githooks/pre-commit`. New top-level files also need an exception in `.gitignore`.
 - Supply transcripts through the importer. The guard rejects literal private workspace paths and common personal directories in `core/` and `web/`.
