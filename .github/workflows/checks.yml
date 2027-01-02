@@ -25,7 +25,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: sh .githooks/pre-commit
-      - run: python -B tests/providers.py
-      - run: python -B tests/browser.py
-      - run: python -B tests/analysis.py
-      - run: python -B tests/workspaces.py
+      - name: Run reader suites
+        run: |
+          (python -B tests/providers.py &&
+           python -B tests/analysis.py) &
+          first=$!
+          (python -B tests/browser.py &&
+           python -B tests/workspaces.py) &
+          second=$!
+          result=0
+          wait "$first" || result=1
+          wait "$second" || result=1
+          exit "$result"
